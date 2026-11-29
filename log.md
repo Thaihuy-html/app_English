@@ -34,6 +34,9 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **AI:** Google Gemini, **key trả phí**. Mỗi lượt gọi **1 model** `gemini-3.5-flash-lite` (tắt suy nghĩ ngầm); khi lỗi thì lần lượt thử `gemini-3.5-flash`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Khoảng **1,5–2 giây** và **300–500 token** mỗi lượt.
 - **Tài khoản:** quản trị `admin` (mật khẩu chỉ nằm trong `config.php` trên máy chủ); người dùng `thaihuy`, `nhuquynh`.
 - **Lượt dùng:** 300 lượt/ngày cho mỗi người dùng và cho tài khoản mới. Quản trị 300 lượt/ngày.
+- **Nói bằng micro, đã chạy trên iPhone thật (Safari):** chạm 🎤 một lần cho cả buổi, nói liên tục nhiều câu, nghe được giọng AI. Ngừng nói 2 giây thì tự gửi.
+  - iPhone/iPad: ghi âm WAV gửi Gemini (vừa nghe vừa trả lời); giọng AI do Gemini tạo (`gemini-3.8-flash-lite-tts`), phát bằng thẻ `<audio>`. Từ lúc ngừng nói đến lúc nghe AI đáp khoảng 6–7 giây.
+  - Máy tính, Android: nhận giọng nói của trình duyệt (chữ hiện ngay khi nói), giọng đọc của trình duyệt.
 - **Tên miền:** DNS của ezsolar.vn do **Cloudflare** quản lý. Bản ghi `english` loại A trỏ về máy chủ hosting, đang bật proxy (đám mây cam), nên https dùng chứng chỉ của Cloudflare.
 - **Hosting:** 1Panel + LiteSpeed. App nằm ở `~/domains/english.ezsolar.vn` (addon domain, ngoài `public_html`). **Không đụng gì của `solar-app`** (ezsolar.vn).
 
@@ -178,7 +181,9 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Chậm:** một lượt gồm chờ im 2 giây, gửi ghi âm, AI trả lời khoảng 3 giây, tạo giọng 4–6 giây.
   - Đổi model giọng sang `gemini-3.8-flash-lite-tts`, bỏ lời dặn "Say in…": đo 2,3–3,0 giây (trước 3,7–5,8 giây).
   - Tách câu trả lời thành câu đầu và phần còn lại, **tạo giọng song song**; câu đầu phát ngay khi xong (khoảng 2–3 giây), phần sau được tạo trong lúc đang đọc.
-- **Đã kiểm tra:** `tts` trên máy chủ thật trả WAV 24 kHz trong 3,1–3,6 giây. Giả lập iPhone: đọc bằng giọng Gemini qua `<audio>`, micro vẫn nghe tiếp. **Chưa thử trên iPhone thật.**
+- **Đã kiểm tra:** `tts` trên máy chủ thật trả WAV 24 kHz trong 3,1–3,6 giây. Giả lập iPhone: đọc bằng giọng Gemini qua `<audio>`, micro vẫn nghe tiếp.
+- ✅ **Đã xác nhận trên iPhone thật (Safari, không tai nghe):** nói liên tục nhiều câu, không cần chạm lại, nghe được giọng AI. Người dùng báo "ok rồi".
+- **Tóm tắt hành trình sửa micro trên iPhone (mục 13–18):** nhận giọng nói của Safari bắt chạm mỗi lần (mục 13) → chuyển sang ghi âm + Gemini nghe (mục 14) → Safari vẫn tắt tiếng micro sau khi AI đọc (ảnh chụp: biểu tượng micro gạch chéo trên thanh địa chỉ) → nguyên nhân là **giọng đọc có sẵn của Safari** → dùng giọng Gemini (mục 16–17) → giọng Gemini qua AudioContext không nghe được → phát bằng thẻ `<audio>` (mục 18).
 
 ## Cách vận hành
 
@@ -194,13 +199,17 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 
 ## Ghi chú quan trọng
 - **Không có cách hợp lệ để người khác dùng gói Claude Pro của chủ dự án**, dù qua link artifact, GitHub Pages hay web riêng. Link artifact luôn tính lượt vào tài khoản của người mở. Chia sẻ đăng nhập hoặc token Pro là vi phạm điều khoản và có thể bị khoá tài khoản.
-- Gemini gói miễn phí giới hạn số lượt mỗi phút và mỗi ngày. Khi nhiều người dùng cùng lúc, có thể gặp thông báo "hết lượt miễn phí". Ở gói miễn phí, Google có thể dùng nội dung trò chuyện để cải thiện sản phẩm.
-- Micro không có trên Safari của iPhone. Trên iPhone người dùng gõ phím và nghe AI đọc. Muốn nói bằng micro thì dùng Chrome (Android) hoặc Chrome/Edge (máy tính).
+- Gemini đang dùng **key trả phí** (ổn định, nhanh). Nên đặt giới hạn chi tiêu trong Google Cloud (Billing → Budgets & alerts). Nếu đổi về key miễn phí: bị giới hạn lượt và hay nghẽn, có thể bật `gemini_race` để gửi song song 2 model.
+- **Trên iPhone, đừng dùng giọng đọc có sẵn của Safari khi micro đang mở:** Safari sẽ tắt tiếng micro (biểu tượng micro gạch chéo trên thanh địa chỉ). Trên iPhone, Chrome dùng chung bộ máy với Safari nên lỗi giống hệt.
+- Trên iPhone, âm thanh phát qua AudioContext có thể bị nút gạt im lặng chặn; phát bằng thẻ `<audio>` (mở khoá trong một cú chạm) thì không bị.
+- Chẩn đoán micro trên điện thoại: mở `https://english.ezsolar.vn/#debug`.
 
 ## Việc còn lại
 - [x] Đã thay Gemini key mới trên máy chủ (key hợp lệ, trò chuyện thật được). Key mới cũng đã dán trong chat: lần sau nên dán bằng lệnh `read -s` ở mục "Cách vận hành" và xoá key cũ ở AI Studio.
 - [ ] **Đổi mật khẩu** đã dán trong chat lúc đầu (mật khẩu hosting/deploy), nếu chưa đổi.
-- [ ] Thử web trên điện thoại thật (Android Chrome, iPhone Safari).
-- [ ] (Tuỳ chọn) Bật trả phí Gemini nếu người dùng hay gặp lỗi "hết lượt miễn phí".
+- [x] Thử trên iPhone thật (Safari): nói liên tục và nghe giọng AI đều ổn.
+- [ ] Thử trên điện thoại Android (Chrome).
+- [x] Đã bật key Gemini trả phí.
+- [ ] Đặt giới hạn chi tiêu cho key Gemini trong Google Cloud.
 - [ ] (Tuỳ chọn) Chia sẻ artifact claude.ai nếu muốn người có tài khoản Claude dùng bản đó.
 - [ ] Sau khi chép `D:\SSH-backup` sang nơi an toàn (USB, trình quản lý mật khẩu), xoá thư mục này khỏi ổ D.
