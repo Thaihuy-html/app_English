@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 .env
+
+# File thông tin đăng nhập riêng - KHÔNG đưa lên GitHub
+THONG-TIN-DANG-NHAP.txt
+*THONG-TIN*.txt
