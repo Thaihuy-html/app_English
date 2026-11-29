@@ -185,6 +185,14 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - ✅ **Đã xác nhận trên iPhone thật (Safari, không tai nghe):** nói liên tục nhiều câu, không cần chạm lại, nghe được giọng AI. Người dùng báo "ok rồi".
 - **Tóm tắt hành trình sửa micro trên iPhone (mục 13–18):** nhận giọng nói của Safari bắt chạm mỗi lần (mục 13) → chuyển sang ghi âm + Gemini nghe (mục 14) → Safari vẫn tắt tiếng micro sau khi AI đọc (ảnh chụp: biểu tượng micro gạch chéo trên thanh địa chỉ) → nguyên nhân là **giọng đọc có sẵn của Safari** → dùng giọng Gemini (mục 16–17) → giọng Gemini qua AudioContext không nghe được → phát bằng thẻ `<audio>` (mục 18).
 
+### 19. Thêm tình huống "Gọi món ở nhà hàng" 🍽️
+- AI là Daniel, phục vụ bàn ở một nhà hàng tại Chicago; người học là thực khách.
+- 4 nhiệm vụ: xin thực đơn / hỏi món nên thử; gọi món chính và đồ uống; hỏi thành phần hoặc báo dị ứng; gọi tính tiền và thanh toán.
+- 10 từ/cụm từ: menu, starter / main course / dessert, I'd like…, What do you recommend?, medium-rare / well-done, allergic to, side dish, the check / the bill, tip, Can I get this to go?
+- 6 câu mẫu cho chế độ demo (bản API key).
+- Thêm vào `scenarios.js` (dùng chung), chép sang `web/assets/scenarios.js`, build lại bản claude.ai và đưa lên. Số tình huống 8 → **9** trên trang giới thiệu GitHub Pages và trang web.
+- **Thử thật trên english.ezsolar.vn:** AI mở lời như phục vụ bàn (1,7 giây). Với câu "i want eat one steak and i am allergy with peanut", AI sửa thành "I want to eat a steak, and I am allergic to peanuts." và giải thích dùng "allergic to" thay vì "allergy with" (1,7 giây).
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

@@ -16,6 +16,22 @@ const SCENARIOS = [
     ]
   },
   {
+    id: "restaurant", emoji: "🍽️", title: "Gọi món ở nhà hàng",
+    desc: "Bạn ăn tối ở một nhà hàng tại Chicago: xem thực đơn, gọi món, hỏi thành phần và tính tiền.",
+    aiRole: "Phục vụ bàn (Daniel)", userRole: "Thực khách",
+    setting: "A casual American restaurant in Chicago at dinner time. The AI is Daniel, a friendly waiter. The user is a diner who has just been seated and wants to order a meal, ask about the dishes, and pay at the end.",
+    goals: ["Xin thực đơn / hỏi món nên thử", "Gọi món chính và đồ uống", "Hỏi về thành phần hoặc báo dị ứng", "Gọi tính tiền và thanh toán"],
+    vocab: ["menu", "starter / main course / dessert", "I'd like…", "What do you recommend?", "medium-rare / well-done", "allergic to", "side dish", "the check / the bill", "tip", "Can I get this to go?"],
+    demo: [
+      { en: "Good evening! Welcome to Lakeside Grill. Here's your menu. Can I start you off with something to drink?", vi: "Chào buổi tối! Chào mừng đến Lakeside Grill. Đây là thực đơn. Bạn muốn uống gì trước không?", s: ["Just water, please.", "What do you recommend?"] },
+      { en: "Our grilled salmon and the ribeye steak are very popular tonight. Are you ready to order?", vi: "Món cá hồi nướng và bít tết ribeye tối nay được gọi nhiều lắm. Bạn sẵn sàng gọi món chưa?", s: ["I'd like the ribeye steak, please.", "Does the salmon come with a side dish?"] },
+      { en: "Great choice! How would you like your steak cooked — rare, medium-rare, or well-done?", vi: "Lựa chọn tuyệt vời! Bạn muốn bít tết chín thế nào — tái, tái vừa, hay chín kỹ?", s: ["Medium-rare, please.", "Well-done, please. I'm allergic to peanuts, by the way."] },
+      { en: "Got it. It comes with fries or a salad. Which would you prefer?", vi: "Đã rõ. Món này kèm khoai tây chiên hoặc salad. Bạn chọn món nào?", s: ["A salad, please.", "Fries, please. And a lemonade."] },
+      { en: "Here you go. How was everything? Would you like to see the dessert menu?", vi: "Của bạn đây. Mọi thứ thế nào ạ? Bạn có muốn xem thực đơn tráng miệng không?", s: ["It was delicious. Just the check, please.", "No, thanks. Can I pay by card?"] },
+      { en: "Of course! Here's your check. I'll be right back for your card. Thanks for dining with us!", vi: "Tất nhiên! Đây là hoá đơn. Tôi sẽ quay lại lấy thẻ của bạn. Cảm ơn bạn đã dùng bữa với chúng tôi!", s: ["Thank you! Have a good night.", "Keep the change. Thanks!"] }
+    ]
+  },
+  {
     id: "airport", emoji: "✈️", title: "Làm thủ tục ở sân bay",
     desc: "Check-in chuyến bay, gửi hành lý và hỏi cổng ra máy bay.",
     aiRole: "Nhân viên check-in (Mark)", userRole: "Hành khách",
