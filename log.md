@@ -59,6 +59,8 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
   - Gọi Claude API từ máy chủ, nên API key không lộ ra trình duyệt. Lời nhắc hệ thống do máy chủ tạo, nên người dùng không thể dùng key cho việc khác.
   - Dữ liệu lưu thành file `.php` có dòng chặn ở đầu, nên mở qua web chỉ ra 404 dù máy chủ bỏ qua `.htaccess`.
   - POST bắt buộc là JSON để chặn gửi chéo trang.
+  - `.htaccess` của app có `RewriteEngine On` riêng để rewrite của thư mục cha không áp vào app.
+  - Trên `ezsolar.vn`, `.htaccess` gốc chuyển mọi đường dẫn vào `solar-app/public`, nên `ezsolar.vn/english/` không dùng được. Phải dùng subdomain `english.ezsolar.vn`.
   - Cookie đăng nhập chỉ dùng trong thư mục của app (vd `/english/`), không lẫn với app khác cùng tên miền (trên tên miền này đang có `solar-app`).
 - **App** (`index.html`, `assets/app.js`): đủ tính năng như bản Pro. Micro dùng Web Speech API của Chrome/Edge và **tự bật lại sau khi AI đọc xong**. Ngừng nói 3 giây thì tự gửi. Cuộn hội thoại kiểu mới. Có chọn giọng đọc (ưu tiên giọng Natural của Edge) và tốc độ đọc.
 - **Trang quản trị** (`admin.html`): tạo, sửa, khoá, xoá tài khoản; đặt lượt mỗi ngày; xem số lượt đã dùng hôm nay.
@@ -75,5 +77,9 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - [ ] Chia sẻ artifact (nút Share trên claude.ai) nếu muốn người khác dùng.
 - [x] Làm bản web có đăng nhập (thư mục `web/`), có đủ chế độ rảnh tay, chờ 3 giây tự gửi và cách cuộn mới.
 - [ ] Tạo API key ở console.anthropic.com và nạp tiền.
-- [ ] Cài `dist/roleplay-web.zip` vào thư mục riêng `public_html/english` (không đụng `solar-app`) theo `web/HUONG-DAN.md`, bật SSL (https).
+- [x] Kết nối SSH (khoá `~/.ssh/roleplay_matbao`, máy 202.92.5.66 cổng 65333, tài khoản jucjluuvhosting, hosting 1Panel + LiteSpeed). Đã tải app vào `~/public_html/english`, tạo `config.php` (mật khẩu quản trị ngẫu nhiên, quyền 600). Không sửa gì của `solar-app`.
+- [ ] Thêm bản ghi DNS: `english` loại A → `202.92.5.66`.
+- [ ] Trong 1Panel → Tên miền: thêm subdomain `english.ezsolar.vn`, thư mục gốc `public_html/english`.
+- [ ] Trong 1Panel → SSL Certificates: cấp SSL cho `english.ezsolar.vn`.
+- [ ] Dán API key vào `~/public_html/english/config.php`.
 - [ ] Đăng nhập quản trị, tạo tài khoản cho người dùng.

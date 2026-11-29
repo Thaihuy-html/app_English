@@ -1,3 +1,8 @@
+# Bật rewrite riêng cho thư mục này để quy tắc rewrite của thư mục cha
+# (ví dụ app khác chuyển mọi yêu cầu sang thư mục của nó) không áp dụng vào app này.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+</IfModule>
 # Bảo vệ file cấu hình và thư viện
 <FilesMatch "^(config|config\.sample|lib)\.php$">
   <IfModule mod_authz_core.c>
