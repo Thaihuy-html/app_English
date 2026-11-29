@@ -77,9 +77,10 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - [ ] Chia sẻ artifact (nút Share trên claude.ai) nếu muốn người khác dùng.
 - [x] Làm bản web có đăng nhập (thư mục `web/`), có đủ chế độ rảnh tay, chờ 3 giây tự gửi và cách cuộn mới.
 - [ ] Tạo API key ở console.anthropic.com và nạp tiền.
-- [x] Kết nối SSH (khoá `~/.ssh/roleplay_matbao`, máy 202.92.5.66 cổng 65333, tài khoản jucjluuvhosting, hosting 1Panel + LiteSpeed). Đã tải app vào `~/public_html/english`, tạo `config.php` (mật khẩu quản trị ngẫu nhiên, quyền 600). Không sửa gì của `solar-app`.
-- [ ] Thêm bản ghi DNS: `english` loại A → `202.92.5.66`.
-- [ ] Trong 1Panel → Tên miền: thêm subdomain `english.ezsolar.vn`, thư mục gốc `public_html/english`.
+- [x] Kết nối SSH (khoá `~/.ssh/roleplay_matbao`, máy 202.92.5.66 cổng 65333, tài khoản jucjluuvhosting, hosting 1Panel + LiteSpeed). App nằm ở **`~/domains/english.ezsolar.vn`** (thư mục gốc của addon domain do 1Panel tạo, ngoài `public_html` nên không bị rewrite của solar-app). Đã tạo `config.php` (mật khẩu quản trị ngẫu nhiên, quyền 600). Trang mặc định của 1Panel đổi tên thành `index.htm.mac-dinh-1panel`. Không sửa gì của `solar-app`.
+- [x] Kiểm tra trên máy chủ (gọi thẳng IP): trang chính, đăng nhập quản trị đúng; `config.php`, `lib.php`, `data/` trả về 403; báo đúng lỗi “chưa điền API key”.
+- [ ] Thêm bản ghi DNS **ở Cloudflare** (NS của ezsolar.vn là Cloudflare): `english` loại A → `202.92.5.66`, Proxy: DNS only (xám).
+- [x] 1Panel → Tên miền: đã thêm addon domain `english.ezsolar.vn` (PHP 8.5).
 - [ ] Trong 1Panel → SSL Certificates: cấp SSL cho `english.ezsolar.vn`.
 - [ ] Dán API key vào `~/public_html/english/config.php`.
 - [ ] Đăng nhập quản trị, tạo tài khoản cho người dùng.
