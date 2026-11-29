@@ -27,3 +27,6 @@ Gói Claude Pro/Max **không** bao gồm API key. API key được tạo và tí
 Thư mục `pro/` chứa bản chạy trong claude.ai (Artifact). Bản này gọi Claude, đọc và nghe giọng nói bằng tài khoản Claude của người xem.
 - Sửa mã ở `pro/src/`, rồi chạy `sh pro/build.sh` để ghép thành `pro/roleplay-pro.html`.
 - Trang chỉ hoạt động khi mở trong claude.ai.
+
+## Bản web có đăng nhập (cài lên hosting PHP, ví dụ Mắt Bão)
+Thư mục `web/` chứa bản có trang đăng nhập và trang quản trị để cấp tài khoản. Phần AI dùng API key của chủ app, đặt trên máy chủ. Gói cài sẵn nằm ở `dist/roleplay-web.zip`. Cách cài xem trong [web/HUONG-DAN.md](web/HUONG-DAN.md).

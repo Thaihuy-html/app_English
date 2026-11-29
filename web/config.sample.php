@@ -1,0 +1,23 @@
+<?php
+// ===== CẤU HÌNH =====
+// Đổi tên file này thành config.php rồi điền thông tin. KHÔNG đưa config.php lên GitHub.
+
+return [
+    // API key tạo ở https://console.anthropic.com (Settings → API Keys)
+    'anthropic_api_key' => 'sk-ant-...',
+
+    // Model dùng cho hội thoại. Haiku rẻ và nhanh; Sonnet hay hơn nhưng đắt hơn.
+    // 'claude-haiku-5-5' | 'claude-sonnet-5-5'
+    'model' => 'claude-haiku-5-5',
+
+    // Tài khoản quản trị (bạn). Dùng để đăng nhập trang admin.html và cấp tài khoản cho người khác.
+    'admin_username' => 'admin',
+    'admin_password' => 'DOI-MAT-KHAU-NAY',
+
+    // Số lượt gửi tối đa mỗi ngày cho một tài khoản mới (mỗi câu nói = 1 lượt, chấm điểm = 1 lượt).
+    // Có thể chỉnh riêng cho từng người trong trang quản trị.
+    'default_daily_limit' => 60,
+
+    // Số lượt tối đa mỗi ngày của tài khoản quản trị.
+    'admin_daily_limit' => 300,
+];

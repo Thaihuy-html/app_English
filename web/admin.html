@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Quản trị · RolePlay English</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand" href="./" style="text-decoration:none;color:inherit">RolePlay <span>English</span></a>
+    <div class="top-right"><a class="btn small" href="./">← Về trang luyện nói</a></div>
+  </header>
+
+  <main id="denied" hidden class="section">
+    <h1>Cần đăng nhập bằng tài khoản quản trị</h1>
+    <p class="muted">Hãy <a href="./">đăng nhập</a> bằng tài khoản quản trị (khai báo trong config.php), rồi quay lại trang này.</p>
+  </main>
+
+  <main id="panel" hidden>
+    <section class="section">
+      <h1>Tài khoản người dùng</h1>
+      <p class="muted" style="margin:0">Mỗi câu nói gửi đi tính 1 lượt, mỗi lần chấm điểm tính 1 lượt. Lượt được đặt lại lúc 0 giờ (giờ Việt Nam).</p>
+    </section>
+
+    <section class="section">
+      <div class="label" id="formTitle">Cấp tài khoản mới</div>
+      <form class="admin-form" id="userForm">
+        <label>Tên đăng nhập <input id="fUser" autocomplete="off" placeholder="vd: lan.nguyen" required /></label>
+        <label>Tên hiển thị <input id="fName" autocomplete="off" placeholder="vd: Chị Lan" /></label>
+        <label><span id="passLabel">Mật khẩu</span> <input id="fPass" autocomplete="new-password" placeholder="ít nhất 6 ký tự" /></label>
+        <label>Lượt mỗi ngày <input id="fLimit" type="number" min="1" max="1000" /></label>
+        <div style="display:grid;gap:6px">
+          <label class="check"><input type="checkbox" id="fDisabled" /> Tạm khoá</label>
+          <div style="display:flex;gap:6px">
+            <button class="btn primary" type="submit" id="saveBtn">Tạo tài khoản</button>
+            <button class="btn" type="button" id="cancelEdit" hidden>Huỷ</button>
+          </div>
+        </div>
+      </form>
+      <p class="err" id="formErr"></p>
+    </section>
+
+    <section class="section">
+      <div class="label">Danh sách</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tên đăng nhập</th><th>Tên hiển thị</th><th>Trạng thái</th><th>Hôm nay</th><th>Ngày tạo</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="assets/admin.js"></script>
+</body>
+</html>

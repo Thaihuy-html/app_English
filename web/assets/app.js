@@ -1,0 +1,330 @@
+// ===== RolePlay English – bản web có đăng nhập =====
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ls = {
+  get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const state = { user: null, level: "beginner", sc: null, history: [], transcript: [], goalsDone: new Set(), suggestions: [], busy: false };
+
+// ---------- Gọi máy chủ ----------
+async function api(action, data) {
+  const opt = data === undefined ? { credentials: "same-origin" }
+    : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
+  let r;
+  try { r = await fetch(`api.php?action=${action}`, opt); }
+  catch { throw new Error("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && action !== "login") { showLogin(); throw new Error("Phiên đăng nhập đã hết, hãy đăng nhập lại."); }
+  if (!r.ok) throw new Error(j.error || `Máy chủ báo lỗi ${r.status}.`);
+  return j;
+}
+function parseJson(text) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Claude trả lời sai định dạng, hãy gửi lại.");
+  return JSON.parse(m[0]);
+}
+
+// ---------- Đăng nhập ----------
+function show(view) {
+  for (const v of ["loginView", "homeView", "chatView"]) $(v).hidden = v !== view;
+}
+function showLogin() {
+  stopMic(); stopSpeaking();
+  state.user = null; $("userBar").hidden = true; show("loginView");
+  setTimeout(() => $("loginUser").focus(), 0);
+}
+function setUser(u) {
+  state.user = u;
+  $("userBar").hidden = false;
+  $("userName").textContent = u.name || u.username;
+  $("adminLink").hidden = !u.is_admin;
+  updateQuota(u.used_today, u.daily_limit);
+}
+function updateQuota(used, limit) {
+  if (!state.user) return;
+  state.user.used_today = used; state.user.daily_limit = limit;
+  $("quota").textContent = `Hôm nay: ${used}/${limit} lượt`;
+}
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+  try {
+    const { user } = await api("login", { username: $("loginUser").value.trim(), password: $("loginPass").value });
+    $("loginPass").value = "";
+    setUser(user); show("homeView");
+  } catch (err) { $("loginErr").textContent = err.message; }
+  finally { $("loginBtn").disabled = false; }
+};
+$("logoutBtn").onclick = async () => { try { await api("logout", {}); } catch {} showLogin(); };
+
+// ---------- Trang chọn tình huống ----------
+function renderHome() {
+  $("scenarioGrid").innerHTML = SCENARIOS.map((s, i) => `
+    <button class="card" data-i="${i}"><span class="ic">${s.emoji}</span><h3>${esc(s.title)}</h3>
+    <p>${esc(s.desc)}</p><span class="meta">${esc(s.aiRole)}</span></button>`).join("");
+}
+$("scenarioGrid").onclick = (e) => { const c = e.target.closest(".card"); if (c) start(SCENARIOS[c.dataset.i]); };
+$("levels").onclick = (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  document.querySelectorAll("#levels .chip").forEach((c) => c.setAttribute("aria-pressed", c === b));
+  state.level = b.dataset.level; ls.set("level", state.level);
+};
+$("customForm").onsubmit = (e) => {
+  e.preventDefault();
+  const ai = $("customRole").value.trim(), me = $("customUser").value.trim(), set = $("customSetting").value.trim();
+  if (!ai || !set) { $("customRole").focus(); $("customRole").placeholder = "Nhập vai của Claude và bối cảnh trước"; return; }
+  start({ emoji: "✨", title: "Tình huống tự tạo", desc: set, aiRole: ai, userRole: me || "Bạn",
+    setting: `${set}. The AI plays: ${ai}. The user plays: ${me || "themselves"}.`, goals: ["Hoàn thành cuộc hội thoại một cách tự nhiên"], vocab: [] });
+};
+$("homeBtn").onclick = $("backBtn").onclick = () => { if (!state.user) return; stopSpeaking(); stopMic(); show("homeView"); };
+
+// ---------- Hội thoại ----------
+function start(sc) {
+  Object.assign(state, { sc, history: [], transcript: [], goalsDone: new Set(), suggestions: [] });
+  $("sceneIc").textContent = sc.emoji; $("sceneTitle").textContent = sc.title;
+  $("sceneAi").textContent = sc.aiRole; $("sceneUser").textContent = sc.userRole;
+  $("vocab").innerHTML = sc.vocab.map((v) => `<button>${esc(v)}</button>`).join("") || '<span class="muted">—</span>';
+  renderGoals();
+  $("messages").innerHTML = '<div class="spacer" id="spacer"></div>'; turnStart = null;
+  $("suggestions").innerHTML = "";
+  show("chatView");
+  turn(null);
+}
+$("vocab").onclick = (e) => { if (e.target.tagName === "BUTTON") speak(e.target.textContent); };
+function renderGoals() {
+  $("goals").innerHTML = state.sc.goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
+}
+
+// Chỉ cuộn khi nội dung mới tràn khỏi khung. Khi đó nhảy một lần để câu bạn vừa nói nằm ở đầu khung.
+let turnStart = null;
+function post(el) { $("messages").insertBefore(el, $("spacer")); return el; }
+function reveal(el) {
+  requestAnimationFrame(() => {
+    const m = $("messages"), sp = $("spacer");
+    if (!el.isConnected) return;
+    const elBottom = el.offsetTop + el.offsetHeight;
+    if (elBottom <= m.scrollTop + m.clientHeight - 8) return;
+    const pad = 12;
+    const anchor = turnStart && turnStart.isConnected && elBottom - turnStart.offsetTop + pad <= m.clientHeight ? turnStart : el;
+    const target = Math.max(0, anchor.offsetTop - pad);
+    sp.style.height = Math.max(0, target + m.clientHeight - sp.offsetTop) + "px";
+    m.scrollTo({ top: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+}
+function addMsg(who, text, vi) {
+  const el = document.createElement("div");
+  el.className = `msg ${who}`;
+  el.innerHTML = `<div class="who">${esc(who === "ai" ? state.sc.aiRole : "Bạn")}</div>
+    <div class="bubble">${esc(text)}${who === "ai" ? '<button class="speak" title="Nghe lại">🔊</button>' : ""}${vi ? `<span class="vi" ${$("showVi").checked ? "" : "hidden"}>${esc(vi)}</span>` : ""}</div>`;
+  const sp = el.querySelector(".speak"); if (sp) sp.onclick = () => speak(text);
+  post(el); if (who === "user") turnStart = el; reveal(el);
+  state.transcript.push({ who, text });
+  return el;
+}
+function addNote(parent, c) {
+  if (!c) return;
+  const n = document.createElement("div");
+  if (c.system) { n.className = "note"; n.innerHTML = `<b>Lưu ý</b>${esc(c.system)}`; }
+  else if (c.ok) { n.className = "note good"; n.innerHTML = `<b>✅ Tốt lắm!</b>${esc(c.explanation_vi)}`; }
+  else { n.className = "note"; n.innerHTML = `<b>✏️ Nên nói: “${esc(c.corrected)}”</b>${esc(c.explanation_vi)}`; }
+  if (parent) parent.appendChild(n); else post(n);
+  reveal(parent || n);
+}
+$("showVi").onchange = () => { ls.set("showVi", $("showVi").checked); document.querySelectorAll(".bubble .vi").forEach((v) => (v.hidden = !$("showVi").checked)); };
+$("autoSpeak").onchange = () => ls.set("autoSpeak", $("autoSpeak").checked);
+$("hintBtn").onclick = () => {
+  const box = $("suggestions");
+  if (box.children.length) { box.innerHTML = ""; return; }
+  box.innerHTML = state.suggestions.map((s) => `<button>${esc(s)}</button>`).join("");
+};
+$("suggestions").onclick = (e) => { if (e.target.tagName === "BUTTON") { $("input").value = e.target.textContent; $("input").focus(); } };
+$("composer").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("input").value.trim();
+  if (!t || state.busy) return;
+  $("input").value = "";
+  turn(t, addMsg("user", t));
+};
+
+function scenarioPayload() {
+  const { setting, aiRole, userRole, goals } = state.sc;
+  return { setting, aiRole, userRole, goals };
+}
+
+async function turn(userText, userEl) {
+  mute(); // micro bỏ qua mọi tiếng trong lúc Claude trả lời và đọc
+  state.busy = true; $("sendBtn").disabled = true; $("suggestions").innerHTML = "";
+  const typing = document.createElement("div");
+  typing.className = "msg ai"; typing.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  post(typing); reveal(typing);
+  const history = userText == null ? [] : [...state.history, { role: "user", content: userText }];
+  try {
+    const res = await api("chat", { scenario: scenarioPayload(), level: state.level, history });
+    updateQuota(res.used_today, res.daily_limit);
+    const r = parseJson(res.text);
+    // Lượt mở đầu: máy chủ tự thêm lời nhắc mở đầu, nên chỉ lưu câu trả lời của AI kèm lời nhắc đó.
+    state.history = userText == null
+      ? [{ role: "user", content: "[Start the role-play now. Greet the learner in character and open the conversation.]" }, { role: "assistant", content: res.text }]
+      : [...history, { role: "assistant", content: res.text }];
+    typing.remove();
+    if (userEl) addNote(userEl, r.correction);
+    addMsg("ai", r.reply, r.reply_vi);
+    (r.goals_done || []).forEach((i) => state.goalsDone.add(Number(i)));
+    renderGoals();
+    state.suggestions = Array.isArray(r.suggestions) ? r.suggestions.map(String) : [];
+    state.busy = false; $("sendBtn").disabled = false;
+    await afterAiReply(r.reply);
+  } catch (err) {
+    typing.remove();
+    addNote(null, { system: err.message });
+    if (userText) $("input").value = userText;
+    if (userEl) { userEl.remove(); state.transcript.pop(); }
+    state.busy = false; $("sendBtn").disabled = false;
+    unmute();
+  }
+  if (!handsFree) $("input").focus();
+}
+
+// ---------- Chấm điểm ----------
+$("endBtn").onclick = async () => {
+  if (!state.transcript.some((t) => t.who === "user")) { addNote(null, { system: "Bạn hãy nói ít nhất một câu trước khi chấm điểm." }); return; }
+  stopMic(); stopSpeaking();
+  $("fbModal").hidden = false; $("fbBody").innerHTML = '<p class="muted">Claude đang chấm điểm…</p>';
+  try {
+    const res = await api("feedback", { scenario: scenarioPayload(), level: state.level, transcript: state.transcript });
+    updateQuota(res.used_today, res.daily_limit);
+    renderFeedback(parseJson(res.text));
+  } catch (err) { $("fbBody").innerHTML = `<p class="note">${esc(err.message)}</p>`; }
+};
+function renderFeedback(f) {
+  const s = f.scores || {}, L = { grammar: "Ngữ pháp", vocabulary: "Từ vựng", fluency: "Trôi chảy", task: "Nhiệm vụ" };
+  const list = (a, fn) => (Array.isArray(a) && a.length ? `<ul>${a.map(fn).join("")}</ul>` : "");
+  $("fbBody").innerHTML = `<div class="scores">${Object.keys(L).map((k) => `<div class="score"><b>${esc(s[k] ?? "–")}</b><small>${L[k]}</small></div>`).join("")}</div>
+    <p>${esc(f.summary_vi)}</p>
+    ${f.strengths_vi?.length ? `<h3>Điểm mạnh</h3>${list(f.strengths_vi, (x) => `<li>${esc(x)}</li>`)}` : ""}
+    ${f.improvements?.length ? `<h3>Cần cải thiện</h3>${list(f.improvements, (x) => `<li>${x.original ? `<s>${esc(x.original)}</s> → ` : ""}<b>${esc(x.better)}</b><br><small class="muted">${esc(x.why_vi)}</small></li>`)}` : ""}
+    ${f.new_phrases?.length ? `<h3>Cụm từ nên học</h3>${list(f.new_phrases, (x) => `<li><b>${esc(x.en)}</b> — ${esc(x.vi)}</li>`)}` : ""}`;
+}
+$("fbClose").onclick = () => ($("fbModal").hidden = true);
+$("fbNew").onclick = () => { $("fbModal").hidden = true; show("homeView"); };
+
+// ---------- Giọng đọc (trình duyệt) ----------
+function voiceNote(msg) { const n = $("voiceNote"); n.textContent = msg; n.hidden = !msg; }
+let voices = [];
+function loadVoices() {
+  if (!("speechSynthesis" in window)) { voiceNote("Trình duyệt này không đọc được thành tiếng. Hãy dùng Chrome hoặc Edge."); return; }
+  voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
+  // Ưu tiên giọng "Natural"/"Online" (Edge) và Google (Chrome) vì nghe tự nhiên hơn
+  const score = (v) => (/natural/i.test(v.name) ? 3 : 0) + (/online|google/i.test(v.name) ? 2 : 0) + (v.lang === "en-US" ? 1 : 0);
+  voices.sort((a, b) => score(b) - score(a));
+  const saved = ls.get("voice", "");
+  $("voice").innerHTML = voices.map((v) => `<option value="${esc(v.name)}">${esc(v.name.replace(/^Microsoft /, ""))} (${esc(v.lang)})</option>`).join("");
+  if (saved && voices.some((v) => v.name === saved)) $("voice").value = saved;
+}
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+$("voice").onchange = () => ls.set("voice", $("voice").value);
+$("rate").onchange = () => ls.set("rate", $("rate").value);
+$("testVoice").onclick = () => speak("Hello! Can you hear me? Let's practice English together.");
+
+function speak(text) {
+  return new Promise((resolve) => {
+    if (!("speechSynthesis" in window)) return resolve();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voices.find((x) => x.name === $("voice").value) || voices[0];
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+    u.rate = Number($("rate").value) || 1;
+    const guard = setTimeout(resolve, 3000 + text.split(/\s+/).length * 600); // phòng khi onend không bắn
+    u.onend = () => { clearTimeout(guard); resolve(); };
+    u.onerror = (e) => {
+      clearTimeout(guard);
+      if (e.error !== "interrupted" && e.error !== "canceled") voiceNote(`Không phát được âm thanh (${e.error}). Kiểm tra loa và âm lượng.`);
+      resolve();
+    };
+    speechSynthesis.speak(u);
+  });
+}
+function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} }
+
+// ---------- Micro: hội thoại rảnh tay ----------
+// Bấm 🎤 một lần: micro tắt trong lúc Claude trả lời và đọc (không thu lại tiếng loa),
+// rồi tự bật lại khi Claude đọc xong. Bạn ngừng nói 3 giây thì câu được gửi tự động.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SILENCE_MS = 3000, ECHO_GRACE_MS = 400;
+let rec = null, recOn = false, handsFree = false, muted = false, draft = "", partial = "", silenceTimer = null;
+
+function showDraft() { $("input").value = (draft + (partial ? " " + partial : "")).trim(); }
+function clearDraft() { draft = ""; partial = ""; clearTimeout(silenceTimer); }
+function updateMicUi() {
+  const btn = $("micBtn");
+  btn.classList.toggle("on", handsFree);
+  btn.textContent = handsFree ? "⏹ Tắt mic" : "🎤";
+  $("input").placeholder = !handsFree ? "Trả lời bằng tiếng Anh… (bấm 🎤 để nói)"
+    : muted ? "Chờ Claude nói xong…" : "Mời bạn nói… (ngừng 3 giây là tự gửi)";
+}
+function startRec() {
+  if (!SR || !handsFree || muted || recOn) return;
+  rec = new SR();
+  rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = (e) => {
+    if (muted) return;
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) draft = (draft + " " + r[0].transcript).trim();
+      else interim += r[0].transcript;
+    }
+    partial = interim.trim(); showDraft(); armSilence();
+  };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      handsFree = false; updateMicUi();
+      voiceNote("Trình duyệt chặn micro. Bấm biểu tượng ổ khoá cạnh địa chỉ trang, cho phép Micro rồi bấm 🎤 lại.");
+    } else if (e.error === "audio-capture") {
+      handsFree = false; updateMicUi(); voiceNote("Không tìm thấy micro. Hãy cắm micro hoặc tai nghe có micro.");
+    }
+  };
+  // Chrome tự ngắt nhận diện sau một lúc im lặng: bật lại nếu vẫn đang ở chế độ rảnh tay
+  rec.onend = () => { recOn = false; if (handsFree && !muted) setTimeout(startRec, 250); };
+  try { rec.start(); recOn = true; } catch { recOn = false; }
+}
+function stopRec() { recOn = false; if (rec) { rec.onend = null; try { rec.abort(); } catch {} rec = null; } }
+function mute() { muted = true; clearDraft(); stopRec(); updateMicUi(); }
+function unmute() {
+  setTimeout(() => { muted = false; clearDraft(); updateMicUi(); startRec(); }, handsFree ? ECHO_GRACE_MS : 0);
+}
+async function afterAiReply(text) {
+  if (text && $("autoSpeak").checked) await speak(text);
+  unmute();
+}
+function stopMic() { handsFree = false; clearDraft(); stopRec(); updateMicUi(); }
+function armSilence() {
+  clearTimeout(silenceTimer);
+  silenceTimer = setTimeout(() => {
+    if (!handsFree || muted || state.busy) return;
+    if (partial) { armSilence(); return; } // vẫn đang nói dở
+    if (draft) $("composer").requestSubmit();
+  }, SILENCE_MS);
+}
+$("micBtn").onclick = () => {
+  if (!SR) { voiceNote("Trình duyệt này không hỗ trợ nói. Hãy dùng Google Chrome hoặc Microsoft Edge trên máy tính."); return; }
+  if (handsFree) { stopMic(); return; }
+  stopSpeaking();
+  handsFree = true; muted = state.busy; clearDraft(); $("input").value = "";
+  updateMicUi(); startRec();
+};
+
+// ---------- Khởi động ----------
+(async () => {
+  state.level = ls.get("level", "beginner");
+  document.querySelectorAll("#levels .chip").forEach((c) => c.setAttribute("aria-pressed", c.dataset.level === state.level));
+  $("showVi").checked = ls.get("showVi", false);
+  $("autoSpeak").checked = ls.get("autoSpeak", true);
+  $("rate").value = ls.get("rate", "1");
+  renderHome(); updateMicUi();
+  try {
+    const { user } = await api("me");
+    if (user) { setUser(user); show("homeView"); } else showLogin();
+  } catch (err) { showLogin(); $("loginErr").textContent = err.message; }
+})();

@@ -16,6 +16,8 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 | `pro/src/head.html`, `pro/src/app-pro.js` | Mã nguồn bản chạy trong claude.ai |
 | `pro/build.sh` | Ghép mã nguồn bản Pro thành `pro/roleplay-pro.html` để publish |
 | `README.md` | Hướng dẫn chạy |
+| `web/` | **Bản web có đăng nhập** (PHP) để cài lên hosting Mắt Bão: `index.html` app, `admin.html` quản trị, `api.php` + `lib.php` máy chủ, `config.sample.php` mẫu cấu hình, `HUONG-DAN.md` cách cài |
+| `dist/roleplay-web.zip` | Gói cài sẵn của thư mục `web/` để tải lên hosting |
 
 ## Các việc đã làm (29/11/2026)
 
@@ -48,6 +50,20 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - `index.html` mới là trang giới thiệu, gồm hội thoại mẫu, các bước sử dụng, danh sách tình huống, bảng so sánh hai cách dùng, nút "Mở trong Claude" và nút "Dùng bằng API key".
 - Bản API key chuyển sang `api.html`.
 
+### 6. Bản web có đăng nhập cho hosting Mắt Bão (thư mục `web/`)
+- Người dùng muốn người khác dùng app giống mình nhưng **bằng tài khoản do mình cấp**. Gói Claude Pro không chia sẻ được, nên dùng API key của chủ app, đặt trên máy chủ.
+- **Máy chủ PHP** (`api.php`, `lib.php`), chạy trên hosting Linux PHP 7.4+:
+  - Đăng nhập bằng phiên PHP (cookie httponly). Mật khẩu mã hoá bằng `password_hash`. Sai 10 lần thì chặn 15 phút.
+  - Tài khoản quản trị khai báo trong `config.php`. Người dùng thường lưu trong `data/users.php`.
+  - Giới hạn lượt mỗi ngày cho từng người (giờ Việt Nam).
+  - Gọi Claude API từ máy chủ, nên API key không lộ ra trình duyệt. Lời nhắc hệ thống do máy chủ tạo, nên người dùng không thể dùng key cho việc khác.
+  - Dữ liệu lưu thành file `.php` có dòng chặn ở đầu, nên mở qua web chỉ ra 404 dù máy chủ bỏ qua `.htaccess`.
+  - POST bắt buộc là JSON để chặn gửi chéo trang.
+- **App** (`index.html`, `assets/app.js`): đủ tính năng như bản Pro. Micro dùng Web Speech API của Chrome/Edge và **tự bật lại sau khi AI đọc xong**. Ngừng nói 3 giây thì tự gửi. Cuộn hội thoại kiểu mới. Có chọn giọng đọc (ưu tiên giọng Natural của Edge) và tốc độ đọc.
+- **Trang quản trị** (`admin.html`): tạo, sửa, khoá, xoá tài khoản; đặt lượt mỗi ngày; xem số lượt đã dùng hôm nay.
+- **Đã chạy thử** bằng PHP 8.2 trên máy, với API key giả. Kết quả đúng: đăng nhập, sai mật khẩu, tạo/sửa/khoá/xoá tài khoản, người thường không vào được quản trị, hết lượt bị chặn, file dữ liệu và `config.php` không xem được qua web, tiếng Việt có dấu lưu đúng.
+- **Chưa chạy thử**: gọi Claude thật (cần API key thật), giao diện trên trình duyệt, và cài lên hosting Mắt Bão.
+
 ## Ghi chú quan trọng
 - Không có cách hợp lệ để dùng tài khoản Claude Pro trên trang ngoài claude.ai, ví dụ GitHub Pages. Lấy token đăng nhập dán vào trang là vi phạm điều khoản và làm lộ tài khoản.
 - Người khác dùng bản trong claude.ai: artifact phải được chia sẻ (Share), họ đăng nhập claude.ai và lượt dùng tính vào tài khoản của họ. Người ngoài tổ chức của chủ artifact **không có micro và giọng Claude**, chỉ gõ phím và nghe giọng trình duyệt.
@@ -56,4 +72,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 ## Việc còn lại
 - [x] Bật GitHub Pages (main / root): trang đã chạy tại https://thaihuy-html.github.io/app_English/
 - [ ] Chia sẻ artifact (nút Share trên claude.ai) nếu muốn người khác dùng.
-- [ ] (Tuỳ chọn) Thêm chế độ rảnh tay, chờ 3 giây tự gửi và cách cuộn mới vào bản API key.
+- [x] Làm bản web có đăng nhập (thư mục `web/`), có đủ chế độ rảnh tay, chờ 3 giây tự gửi và cách cuộn mới.
+- [ ] Tạo API key ở console.anthropic.com và nạp tiền.
+- [ ] Cài `dist/roleplay-web.zip` lên hosting Mắt Bão theo `web/HUONG-DAN.md`, bật SSL (https).
+- [ ] Đăng nhập quản trị, tạo tài khoản cho người dùng.

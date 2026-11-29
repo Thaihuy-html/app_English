@@ -1,0 +1,118 @@
+// Danh sách tình huống nhập vai. "demo" là kịch bản mẫu dùng khi chưa có API key.
+const SCENARIOS = [
+  {
+    id: "cafe", emoji: "☕", title: "Gọi đồ ở quán cà phê",
+    desc: "Bạn vào một quán cà phê ở New York và gọi đồ uống, đồ ăn.",
+    aiRole: "Barista (Emma)", userRole: "Khách hàng",
+    setting: "A busy coffee shop in New York. The AI is Emma, a friendly barista. The user is a customer ordering drinks and food.",
+    goals: ["Gọi một đồ uống (chọn size)", "Hỏi về đồ ăn kèm", "Hỏi giá và thanh toán"],
+    vocab: ["latte", "to go / for here", "oat milk", "a small / medium / large", "receipt", "pastry"],
+    demo: [
+      { en: "Hi there! Welcome to Sunrise Coffee. What can I get for you today?", vi: "Xin chào! Chào mừng đến Sunrise Coffee. Hôm nay tôi có thể lấy gì cho bạn?", s: ["Can I get a latte, please?", "What do you recommend?"] },
+      { en: "Great choice! What size would you like — small, medium, or large?", vi: "Lựa chọn tuyệt vời! Bạn muốn cỡ nào — nhỏ, vừa hay lớn?", s: ["A medium, please.", "Large, with oat milk please."] },
+      { en: "Sure. Is that for here or to go? And would you like anything to eat?", vi: "Được ạ. Bạn dùng ở đây hay mang đi? Bạn có muốn ăn gì không?", s: ["To go, please. Do you have croissants?", "For here. No food, thanks."] },
+      { en: "Alright! That comes to $6.50. Will you be paying by card or cash?", vi: "Được rồi! Tổng cộng 6,50 đô. Bạn trả bằng thẻ hay tiền mặt?", s: ["By card, please.", "Cash. Here you go."] },
+      { en: "Perfect, thank you! Your order will be ready in a few minutes. Have a lovely day!", vi: "Tuyệt, cảm ơn bạn! Đồ của bạn sẽ có trong vài phút. Chúc bạn một ngày tốt lành!", s: ["Thank you, you too!", "Thanks! Have a nice day."] }
+    ]
+  },
+  {
+    id: "airport", emoji: "✈️", title: "Làm thủ tục ở sân bay",
+    desc: "Check-in chuyến bay, gửi hành lý và hỏi cổng ra máy bay.",
+    aiRole: "Nhân viên check-in (Mark)", userRole: "Hành khách",
+    setting: "An airline check-in counter at Heathrow Airport. The AI is Mark, a check-in agent. The user is a passenger flying to Singapore.",
+    goals: ["Đưa hộ chiếu & vé", "Gửi hành lý", "Chọn chỗ ngồi", "Hỏi cổng & giờ lên máy bay"],
+    vocab: ["passport", "boarding pass", "carry-on", "checked baggage", "aisle / window seat", "gate", "delayed"],
+    demo: [
+      { en: "Good morning! May I see your passport and booking reference, please?", vi: "Chào buổi sáng! Cho tôi xem hộ chiếu và mã đặt chỗ được không?", s: ["Sure, here you are.", "Here's my passport. I booked online."] },
+      { en: "Thank you. Are you checking any bags today?", vi: "Cảm ơn. Hôm nay bạn có gửi hành lý không?", s: ["Yes, just one suitcase.", "No, only a carry-on."] },
+      { en: "Okay. Would you prefer a window or an aisle seat?", vi: "Được. Bạn thích ghế cạnh cửa sổ hay cạnh lối đi?", s: ["A window seat, please.", "Aisle, if possible."] },
+      { en: "All done. Here's your boarding pass. You'll be boarding at gate 23 at 10:15.", vi: "Xong rồi. Đây là thẻ lên máy bay. Bạn lên máy bay ở cổng 23 lúc 10:15.", s: ["How do I get to gate 23?", "Is the flight on time?"] },
+      { en: "Just go through security and follow the signs. Have a pleasant flight!", vi: "Bạn chỉ cần qua cửa an ninh và đi theo biển chỉ dẫn. Chúc chuyến bay vui vẻ!", s: ["Thank you very much!", "Thanks for your help."] }
+    ]
+  },
+  {
+    id: "interview", emoji: "💼", title: "Phỏng vấn xin việc",
+    desc: "Phỏng vấn cho vị trí Marketing tại một công ty quốc tế.",
+    aiRole: "Quản lý tuyển dụng (Ms. Johnson)", userRole: "Ứng viên",
+    setting: "A job interview for a Marketing Executive position at an international tech company. The AI is Ms. Johnson, the hiring manager. The user is the candidate.",
+    goals: ["Giới thiệu bản thân", "Nói về điểm mạnh/yếu", "Kể một kinh nghiệm", "Đặt câu hỏi cho nhà tuyển dụng"],
+    vocab: ["strength / weakness", "teamwork", "deadline", "achievement", "I'm passionate about…", "career goals"],
+    demo: [
+      { en: "Good afternoon, thanks for coming in. Could you start by telling me a little about yourself?", vi: "Chào buổi chiều, cảm ơn bạn đã đến. Bạn có thể bắt đầu bằng việc giới thiệu đôi chút về bản thân không?", s: ["Sure. I graduated in marketing and have two years of experience.", "Thank you for having me. My name is…"] },
+      { en: "Interesting. What would you say is your greatest strength?", vi: "Thú vị đấy. Bạn nghĩ điểm mạnh lớn nhất của mình là gì?", s: ["I'm very creative and organized.", "I work well under pressure."] },
+      { en: "Can you tell me about a time you faced a challenge at work and how you handled it?", vi: "Bạn có thể kể về một lần gặp khó khăn trong công việc và bạn đã xử lý thế nào không?", s: ["Once, our campaign was behind schedule, so I…", "In my last job, a client was unhappy, and I…"] },
+      { en: "Great. Where do you see yourself in five years?", vi: "Tuyệt. Bạn thấy mình ở đâu trong 5 năm tới?", s: ["I hope to lead a marketing team.", "I want to grow my skills in digital marketing."] },
+      { en: "Thank you. Do you have any questions for me?", vi: "Cảm ơn bạn. Bạn có câu hỏi nào cho tôi không?", s: ["What does a typical day look like?", "What are the next steps in the process?"] }
+    ]
+  },
+  {
+    id: "hotel", emoji: "🏨", title: "Nhận phòng khách sạn",
+    desc: "Check-in khách sạn, hỏi về tiện ích và báo sự cố phòng.",
+    aiRole: "Lễ tân (Sophie)", userRole: "Khách lưu trú",
+    setting: "The front desk of a hotel in Sydney. The AI is Sophie, the receptionist. The user is a guest checking in with a reservation.",
+    goals: ["Báo đặt phòng", "Hỏi giờ ăn sáng & Wi-Fi", "Yêu cầu dịch vụ thêm"],
+    vocab: ["reservation", "check-in / check-out", "key card", "room service", "breakfast included", "late check-out"],
+    demo: [
+      { en: "Good evening and welcome to the Harbour Hotel! Do you have a reservation with us?", vi: "Chào buổi tối và chào mừng đến khách sạn Harbour! Bạn có đặt phòng trước không?", s: ["Yes, under the name Nguyen.", "Yes, I booked a double room."] },
+      { en: "I've found it — a double room for three nights. Could I see your ID, please?", vi: "Tôi tìm thấy rồi — phòng đôi 3 đêm. Cho tôi xem giấy tờ tùy thân được không?", s: ["Here's my passport.", "Sure. Is breakfast included?"] },
+      { en: "Breakfast is included, served from 6:30 to 10 in the restaurant. Anything else I can help with?", vi: "Bữa sáng đã bao gồm, phục vụ từ 6:30 đến 10 giờ ở nhà hàng. Tôi có thể giúp gì thêm không?", s: ["What's the Wi-Fi password?", "Can I get a late check-out?"] },
+      { en: "Of course. Here's your key card — room 512. The lifts are on your right. Enjoy your stay!", vi: "Tất nhiên. Đây là thẻ phòng — phòng 512. Thang máy ở bên phải. Chúc bạn lưu trú vui vẻ!", s: ["Thank you so much!", "Thanks. Good night."] }
+    ]
+  },
+  {
+    id: "doctor", emoji: "🩺", title: "Đi khám bác sĩ",
+    desc: "Mô tả triệu chứng và hỏi bác sĩ về cách điều trị.",
+    aiRole: "Bác sĩ (Dr. Patel)", userRole: "Bệnh nhân",
+    setting: "A doctor's office at a clinic. The AI is Dr. Patel, a general practitioner. The user is a patient who isn't feeling well.",
+    goals: ["Mô tả triệu chứng", "Nói đã bị bao lâu", "Hỏi về thuốc & cách dùng"],
+    vocab: ["headache", "sore throat", "fever", "prescription", "twice a day", "allergic to"],
+    demo: [
+      { en: "Hello, please have a seat. What seems to be the problem today?", vi: "Xin chào, mời ngồi. Hôm nay bạn gặp vấn đề gì?", s: ["I have a bad headache and a sore throat.", "I've been feeling tired and dizzy."] },
+      { en: "I see. How long have you had these symptoms?", vi: "Tôi hiểu. Bạn có những triệu chứng này bao lâu rồi?", s: ["For about three days.", "Since last weekend."] },
+      { en: "Do you have a fever? And are you allergic to any medication?", vi: "Bạn có sốt không? Bạn có dị ứng với thuốc nào không?", s: ["A little fever at night. No allergies.", "I'm allergic to penicillin."] },
+      { en: "It looks like a mild throat infection. I'll prescribe something — take it twice a day after meals.", vi: "Có vẻ là viêm họng nhẹ. Tôi sẽ kê thuốc — uống hai lần một ngày sau bữa ăn.", s: ["How long should I take it?", "Should I stay home from work?"] },
+      { en: "Take it for five days and get plenty of rest. Come back if you don't feel better.", vi: "Uống trong 5 ngày và nghỉ ngơi nhiều. Quay lại nếu bạn không thấy khỏe hơn.", s: ["Thank you, doctor.", "Okay, I will. Thanks."] }
+    ]
+  },
+  {
+    id: "shopping", emoji: "🛍️", title: "Mua sắm quần áo",
+    desc: "Hỏi size, thử đồ, mặc cả và đổi trả hàng.",
+    aiRole: "Nhân viên bán hàng (Jake)", userRole: "Khách mua hàng",
+    setting: "A clothing store in a shopping mall. The AI is Jake, a shop assistant. The user is a customer looking for a jacket.",
+    goals: ["Hỏi tìm sản phẩm", "Hỏi size & màu", "Thử đồ", "Hỏi giảm giá & chính sách đổi trả"],
+    vocab: ["fitting room", "size", "too tight / too loose", "on sale", "discount", "refund / exchange"],
+    demo: [
+      { en: "Hi! Are you looking for anything in particular today?", vi: "Chào bạn! Hôm nay bạn đang tìm món gì đặc biệt không?", s: ["I'm looking for a jacket.", "Just browsing, thanks."] },
+      { en: "We have some great jackets over here. What size are you?", vi: "Chúng tôi có vài chiếc áo khoác đẹp ở đây. Bạn mặc size gì?", s: ["Medium, I think.", "Do you have this in black?"] },
+      { en: "Here's a medium. The fitting rooms are just behind you if you'd like to try it on.", vi: "Đây là size M. Phòng thử đồ ở ngay sau bạn nếu bạn muốn thử.", s: ["It's a bit tight. Do you have a large?", "It fits well. How much is it?"] },
+      { en: "It's $80, but it's 20% off this week, so $64.", vi: "Giá 80 đô, nhưng tuần này giảm 20%, còn 64 đô.", s: ["Can I return it if it doesn't fit?", "Great, I'll take it."] }
+    ]
+  },
+  {
+    id: "directions", emoji: "🗺️", title: "Hỏi đường",
+    desc: "Bị lạc ở London và hỏi người dân đường đến bảo tàng.",
+    aiRole: "Người dân địa phương (Tom)", userRole: "Khách du lịch",
+    setting: "A street in central London. The AI is Tom, a friendly local. The user is a lost tourist trying to get to the British Museum.",
+    goals: ["Hỏi đường lịch sự", "Hỏi phương tiện đi lại", "Xác nhận lại chỉ dẫn"],
+    vocab: ["Excuse me", "turn left / right", "go straight", "the underground / tube", "next to / opposite", "about 10 minutes' walk"],
+    demo: [
+      { en: "You look a bit lost. Can I help you?", vi: "Trông bạn có vẻ bị lạc. Tôi giúp gì được không?", s: ["Yes, how do I get to the British Museum?", "Excuse me, is there a tube station near here?"] },
+      { en: "Sure! Go straight down this road, then turn left at the traffic lights.", vi: "Được chứ! Đi thẳng con đường này, rồi rẽ trái ở đèn giao thông.", s: ["Is it far from here?", "Sorry, could you say that again?"] },
+      { en: "It's about a 10-minute walk. Or you can take the tube from Holborn — just one stop.", vi: "Khoảng 10 phút đi bộ. Hoặc bạn có thể đi tàu điện từ Holborn — chỉ một trạm.", s: ["I think I'll walk. Thank you!", "Where can I buy a ticket?"] }
+    ]
+  },
+  {
+    id: "smalltalk", emoji: "🎉", title: "Làm quen ở bữa tiệc",
+    desc: "Trò chuyện xã giao với người mới quen tại một bữa tiệc.",
+    aiRole: "Khách dự tiệc (Olivia)", userRole: "Bạn",
+    setting: "A friend's birthday party. The AI is Olivia, a friendly guest the user has just met. Casual small talk about work, hobbies and travel.",
+    goals: ["Giới thiệu bản thân", "Nói về công việc/sở thích", "Hỏi lại người kia", "Kết thúc lịch sự"],
+    vocab: ["Nice to meet you", "What do you do?", "in my free time", "How do you know…?", "keep in touch", "It was great talking to you"],
+    demo: [
+      { en: "Hi! I don't think we've met. I'm Olivia — how do you know Sam?", vi: "Chào! Hình như chúng ta chưa gặp nhau. Mình là Olivia — bạn quen Sam thế nào?", s: ["Nice to meet you! We work together.", "Hi Olivia, we went to university together."] },
+      { en: "Oh, cool! So what do you do?", vi: "Ồ, hay quá! Vậy bạn làm nghề gì?", s: ["I'm a software developer. How about you?", "I'm a student. I study business."] },
+      { en: "That sounds interesting! What do you like to do in your free time?", vi: "Nghe thú vị đấy! Bạn thích làm gì lúc rảnh?", s: ["I love traveling and photography.", "I usually play badminton and watch movies."] },
+      { en: "Me too! It was really nice talking to you. Let's keep in touch!", vi: "Mình cũng vậy! Rất vui được nói chuyện với bạn. Giữ liên lạc nhé!", s: ["Sure! Can I have your Instagram?", "Definitely. Enjoy the party!"] }
+    ]
+  }
+];

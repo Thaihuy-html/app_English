@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RolePlay English</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="topbar">
+    <button class="brand" id="homeBtn">RolePlay <span>English</span></button>
+    <div class="top-right" id="userBar" hidden>
+      <span class="quota" id="quota"></span>
+      <span id="userName"></span>
+      <a class="btn small" id="adminLink" href="admin.html" hidden>Quản trị</a>
+      <button class="btn small" id="logoutBtn">Đăng xuất</button>
+    </div>
+  </header>
+
+  <!-- ĐĂNG NHẬP -->
+  <main id="loginView" class="login" hidden>
+    <form id="loginForm">
+      <h1>Đăng nhập</h1>
+      <p class="muted" style="margin:0">Dùng tài khoản do quản trị viên cấp cho bạn.</p>
+      <label>Tên đăng nhập <input id="loginUser" autocomplete="username" required /></label>
+      <label>Mật khẩu <input id="loginPass" type="password" autocomplete="current-password" required /></label>
+      <p class="err" id="loginErr"></p>
+      <button class="btn primary" type="submit" id="loginBtn">Đăng nhập</button>
+    </form>
+  </main>
+
+  <!-- CHỌN TÌNH HUỐNG -->
+  <main id="homeView" hidden>
+    <section class="hero">
+      <h1>Nói tiếng Anh bằng cách <em>nhập vai</em></h1>
+      <p>Chọn một tình huống rồi trò chuyện với nhân vật do Claude đóng. Bấm 🎤 một lần là micro mở suốt buổi: Claude nói xong thì micro tự nghe, bạn ngừng nói 3 giây thì câu được tự gửi. Sau mỗi câu, bạn được sửa lỗi bằng tiếng Việt.</p>
+    </section>
+    <section class="section">
+      <div class="label">Trình độ</div>
+      <div class="chips" id="levels">
+        <button class="chip" data-level="beginner" aria-pressed="true">Cơ bản<small>A1–A2</small></button>
+        <button class="chip" data-level="intermediate" aria-pressed="false">Trung cấp<small>B1–B2</small></button>
+        <button class="chip" data-level="advanced" aria-pressed="false">Nâng cao<small>C1–C2</small></button>
+      </div>
+    </section>
+    <section class="section">
+      <div class="label">Tình huống</div>
+      <div class="grid" id="scenarioGrid"></div>
+    </section>
+    <section class="section">
+      <div class="label">Tự tạo tình huống</div>
+      <form class="custom" id="customForm">
+        <input id="customRole" placeholder="Claude đóng vai (vd: Chủ nhà cho thuê)" />
+        <input id="customUser" placeholder="Vai của bạn (vd: Người thuê nhà)" />
+        <input id="customSetting" placeholder="Bối cảnh (vd: Xem căn hộ ở London, hỏi giá thuê)" />
+        <button class="btn primary" type="submit">Bắt đầu</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- HỘI THOẠI -->
+  <main id="chatView" hidden>
+    <div class="chat-layout">
+      <aside class="rail">
+        <div class="box">
+          <div id="sceneIc" style="font-size:30px;line-height:1"></div>
+          <h2 id="sceneTitle"></h2>
+          <div class="roles"><div><b>Claude:</b> <span id="sceneAi"></span></div><div><b>Bạn:</b> <span id="sceneUser"></span></div></div>
+        </div>
+        <div class="box scene-goals"><h3>Nhiệm vụ</h3><ul class="goals" id="goals"></ul></div>
+        <div class="box scene-vocab"><h3>Từ vựng · bấm để nghe</h3><div class="vocab" id="vocab"></div></div>
+        <div class="box settings">
+          <label class="toggle"><input type="checkbox" id="autoSpeak" checked /> Tự đọc câu của Claude</label>
+          <label class="toggle"><input type="checkbox" id="showVi" /> Hiện bản dịch tiếng Việt</label>
+          <label>Giọng đọc <select id="voice"></select></label>
+          <label>Tốc độ đọc <select id="rate">
+            <option value="0.8">Chậm</option><option value="0.9">Hơi chậm</option>
+            <option value="1" selected>Bình thường</option><option value="1.15">Nhanh</option>
+          </select></label>
+          <button type="button" class="btn" id="testVoice">🔊 Nghe thử giọng đọc</button>
+          <p class="note" id="voiceNote" hidden></p>
+        </div>
+        <button class="btn danger" id="endBtn">Kết thúc & chấm điểm</button>
+        <button class="btn" id="backBtn">← Chọn tình huống khác</button>
+      </aside>
+      <section class="convo">
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="suggestions" id="suggestions"></div>
+        <form class="composer" id="composer">
+          <button type="button" class="btn mic" id="micBtn" title="Hội thoại bằng giọng nói">🎤</button>
+          <input id="input" autocomplete="off" placeholder="Trả lời bằng tiếng Anh… (bấm 🎤 để nói)" />
+          <button type="button" class="btn" id="hintBtn" title="Gợi ý câu trả lời">💡</button>
+          <button type="submit" class="btn primary" id="sendBtn">Gửi</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="fbModal" hidden>
+  <div class="sheet">
+    <h2>Nhận xét buổi luyện tập</h2>
+    <div id="fbBody" class="fb"></div>
+    <div class="actions">
+      <button class="btn" id="fbClose">Tiếp tục hội thoại</button>
+      <button class="btn primary" id="fbNew">Tình huống mới</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/scenarios.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

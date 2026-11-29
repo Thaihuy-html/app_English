@@ -1,0 +1,189 @@
+<?php
+// Hàm dùng chung cho api.php. Chạy được trên PHP 7.4 trở lên.
+
+const DATA_DIR = __DIR__ . '/data';
+// File dữ liệu có đuôi .php và dòng chặn ở đầu: dù máy chủ bỏ qua .htaccess, mở file qua web cũng chỉ ra trang trống.
+const DATA_GUARD = "<?php http_response_code(404); exit; ?>
+";
+
+function data_path($name) { return DATA_DIR . "/$name.php"; }
+function data_decode($raw) {
+    if (strpos($raw, DATA_GUARD) === 0) $raw = substr($raw, strlen(DATA_GUARD));
+    $d = $raw ? json_decode($raw, true) : [];
+    return is_array($d) ? $d : [];
+}
+
+function cfg($key = null) {
+    static $c = null;
+    if ($c === null) {
+        $file = __DIR__ . '/config.php';
+        if (!is_file($file)) fail(500, 'Chưa có file config.php. Hãy đổi tên config.sample.php thành config.php và điền thông tin.');
+        $c = require $file;
+    }
+    return $key === null ? $c : ($c[$key] ?? null);
+}
+
+function respond($data, $code = 200) {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function fail($code, $message) {
+    respond(['error' => $message], $code);
+}
+
+function body() {
+    static $b = null;
+    if ($b === null) {
+        $raw = file_get_contents('php://input');
+        $b = $raw === '' ? [] : json_decode($raw, true);
+        if (!is_array($b)) fail(400, 'Dữ liệu gửi lên không hợp lệ.');
+    }
+    return $b;
+}
+
+function str_in($v, $max) {
+    if (!is_string($v)) return '';
+    $v = trim($v);
+    return function_exists('mb_substr') ? mb_substr($v, 0, $max) : substr($v, 0, $max);
+}
+
+// ---------- Lưu trữ JSON có khoá file ----------
+// Đọc - sửa - ghi một file JSON trong data/ một cách an toàn khi nhiều người dùng cùng lúc.
+function store_update($name, callable $fn) {
+    if (!is_dir(DATA_DIR) && !mkdir(DATA_DIR, 0755, true)) fail(500, 'Không tạo được thư mục data/. Hãy cấp quyền ghi cho thư mục web.');
+    $fh = fopen(data_path($name), 'c+');
+    if (!$fh) fail(500, "Không mở được data/$name.php. Hãy cấp quyền ghi cho thư mục data/.");
+    flock($fh, LOCK_EX);
+    $data = data_decode(stream_get_contents($fh));
+    $result = $fn($data);
+    ftruncate($fh, 0);
+    rewind($fh);
+    fwrite($fh, DATA_GUARD . json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    fflush($fh);
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return $result;
+}
+
+function store_read($name) {
+    $path = data_path($name);
+    if (!is_file($path)) return [];
+    $fh = fopen($path, 'r');
+    flock($fh, LOCK_SH);
+    $data = data_decode(stream_get_contents($fh));
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return $data;
+}
+
+// ---------- Phiên đăng nhập ----------
+function start_session() {
+    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_name('rpe_session');
+    session_set_cookie_params([
+        'lifetime' => 60 * 60 * 24 * 30,
+        'path' => '/',
+        'secure' => $secure,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    ini_set('session.gc_maxlifetime', (string)(60 * 60 * 24 * 30));
+    session_start();
+}
+
+function current_user() {
+    $u = $_SESSION['user'] ?? null;
+    if (!$u) return null;
+    if ($u === cfg('admin_username')) {
+        return ['username' => $u, 'name' => 'Quản trị', 'is_admin' => true, 'daily_limit' => (int)cfg('admin_daily_limit')];
+    }
+    $users = store_read('users');
+    $rec = $users[$u] ?? null;
+    if (!$rec || !empty($rec['disabled'])) { $_SESSION = []; return null; }
+    return ['username' => $u, 'name' => $rec['name'] ?: $u, 'is_admin' => false, 'daily_limit' => (int)$rec['daily_limit']];
+}
+
+function require_user() {
+    $u = current_user();
+    if (!$u) fail(401, 'Bạn cần đăng nhập.');
+    return $u;
+}
+
+function require_admin() {
+    $u = require_user();
+    if (!$u['is_admin']) fail(403, 'Chỉ quản trị viên mới làm được việc này.');
+    return $u;
+}
+
+// ---------- Lượt dùng mỗi ngày (giờ Việt Nam) ----------
+function today() {
+    $d = new DateTime('now', new DateTimeZone('Asia/Ho_Chi_Minh'));
+    return $d->format('Y-m-d');
+}
+
+function usage_today($username) {
+    $u = store_read('usage');
+    return (int)($u[today()][$username] ?? 0);
+}
+
+function usage_add($username) {
+    return store_update('usage', function (&$u) use ($username) {
+        $t = today();
+        foreach (array_keys($u) as $day) if ($day !== $t) unset($u[$day]); // chỉ giữ hôm nay
+        $u[$t][$username] = (int)($u[$t][$username] ?? 0) + 1;
+        return $u[$t][$username];
+    });
+}
+
+// ---------- Chống dò mật khẩu ----------
+function login_guard($ip, $failed = null) {
+    return store_update('login_attempts', function (&$a) use ($ip, $failed) {
+        $now = time();
+        foreach ($a as $k => $v) if ($now - $v['t'] > 900) unset($a[$k]);
+        if ($failed === true) $a[$ip] = ['n' => ($a[$ip]['n'] ?? 0) + 1, 't' => $now];
+        if ($failed === false) unset($a[$ip]);
+        return (int)($a[$ip]['n'] ?? 0);
+    });
+}
+
+// ---------- Gọi Claude ----------
+function call_claude($system, $messages, $max_tokens) {
+    $key = cfg('anthropic_api_key');
+    if (!$key || strpos($key, 'sk-ant-...') === 0) fail(500, 'Quản trị viên chưa điền API key trong config.php.');
+    $ch = curl_init('https://api.anthropic.com/v1/messages');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 90,
+        CURLOPT_HTTPHEADER => [
+            'content-type: application/json',
+            'x-api-key: ' . $key,
+            'anthropic-version: 2023-06-01',
+        ],
+        CURLOPT_POSTFIELDS => json_encode([
+            'model' => cfg('model') ?: 'claude-haiku-5-5',
+            'max_tokens' => $max_tokens,
+            'system' => $system,
+            'messages' => $messages,
+        ], JSON_UNESCAPED_UNICODE),
+    ]);
+    $res = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($res === false) fail(502, 'Máy chủ không kết nối được tới Claude: ' . $err);
+    $data = json_decode($res, true);
+    if ($code !== 200) {
+        $msg = $data['error']['message'] ?? "lỗi $code";
+        if ($code === 429 || $code === 529) fail(503, 'Claude đang quá tải, hãy gửi lại sau ít giây.');
+        if ($code === 401) fail(500, 'API key trong config.php không đúng. Báo quản trị viên kiểm tra lại.');
+        fail(502, 'Claude báo lỗi: ' . $msg);
+    }
+    $text = '';
+    foreach ($data['content'] ?? [] as $b) if (($b['type'] ?? '') === 'text') $text .= $b['text'];
+    return $text;
+}
