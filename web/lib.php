@@ -161,44 +161,55 @@ function call_ai($system, $messages, $max_tokens) {
 function call_gemini($system, $messages, $max_tokens) {
     $key = (string)cfg('gemini_api_key');
     if ($key === '' || strpos($key, 'AIza...') === 0) fail(500, 'Quản trị viên chưa điền Gemini API key trong config.php.');
-    $model = cfg('gemini_model') ?: 'gemini-2.5-flash';
+    // Model chính, rồi các model dự phòng khi model chính quá tải / hết lượt / ngừng hỗ trợ.
+    $fallback = cfg('gemini_fallback_models');
+    $models = array_values(array_unique(array_filter(array_merge(
+        [cfg('gemini_model') ?: 'gemini-3.5-flash'],
+        is_array($fallback) ? $fallback : ['gemini-3.5-flash', 'gemini-3.1-flash-lite']
+    ))));
     $contents = [];
     foreach ($messages as $m) {
         $contents[] = ['role' => $m['role'] === 'assistant' ? 'model' : 'user', 'parts' => [['text' => $m['content']]]];
     }
-    $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent');
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 90,
-        CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-goog-api-key: ' . $key],
-        CURLOPT_POSTFIELDS => json_encode([
-            'systemInstruction' => ['parts' => [['text' => $system]]],
-            'contents' => $contents,
-            // Model có "suy nghĩ" tính cả phần suy nghĩ vào giới hạn token, nên để dư.
-            'generationConfig' => ['maxOutputTokens' => max(4096, $max_tokens * 4), 'responseMimeType' => 'application/json'],
-        ], JSON_UNESCAPED_UNICODE),
-    ]);
-    $res = curl_exec($ch);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err = curl_error($ch);
-    curl_close($ch);
-    if ($res === false) fail(502, 'Máy chủ không kết nối được tới Gemini: ' . $err);
-    $data = json_decode($res, true);
-    if ($code !== 200) {
-        $msg = $data['error']['message'] ?? "lỗi $code";
-        if ($code === 429) fail(503, 'Đã hết lượt miễn phí của Gemini trong lúc này. Đợi một chút rồi gửi lại.');
-        if ($code === 400 && stripos($msg, 'API key') !== false) fail(500, 'Gemini API key trong config.php không đúng. Báo quản trị viên kiểm tra lại.');
+    $payload = json_encode([
+        'systemInstruction' => ['parts' => [['text' => $system]]],
+        'contents' => $contents,
+        // Model có "suy nghĩ" tính cả phần suy nghĩ vào giới hạn token, nên để dư.
+        'generationConfig' => ['maxOutputTokens' => max(4096, $max_tokens * 4), 'responseMimeType' => 'application/json'],
+    ], JSON_UNESCAPED_UNICODE);
+    $lastCode = 0; $lastMsg = '';
+    foreach ($models as $model) {
+        $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 60,
+            CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-goog-api-key: ' . $key],
+            CURLOPT_POSTFIELDS => $payload,
+        ]);
+        $res = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($res === false) { $lastCode = 0; $lastMsg = $err; continue; }
+        $data = json_decode($res, true);
+        if ($code === 200) {
+            $text = '';
+            foreach ($data['candidates'][0]['content']['parts'] ?? [] as $p) {
+                if (empty($p['thought']) && isset($p['text'])) $text .= $p['text'];
+            }
+            if ($text === '') fail(502, 'Gemini không trả lời (có thể bị chặn bởi bộ lọc an toàn). Hãy gửi lại câu khác.');
+            return $text;
+        }
+        $lastCode = $code; $lastMsg = $data['error']['message'] ?? "lỗi $code";
+        if ($code === 400 && stripos($lastMsg, 'API key') !== false) fail(500, 'Gemini API key trong config.php không đúng. Báo quản trị viên kiểm tra lại.');
         if ($code === 403) fail(500, 'Gemini từ chối API key (403). Báo quản trị viên kiểm tra lại key.');
-        if ($code === 404) fail(500, "Không có model Gemini '$model'. Báo quản trị viên sửa 'gemini_model' trong config.php.");
-        fail(502, 'Gemini báo lỗi: ' . $msg);
+        if (!in_array($code, [404, 429, 500, 503], true)) break; // lỗi khác: không thử model khác
     }
-    $text = '';
-    foreach ($data['candidates'][0]['content']['parts'] ?? [] as $p) {
-        if (empty($p['thought']) && isset($p['text'])) $text .= $p['text'];
-    }
-    if ($text === '') fail(502, 'Gemini không trả lời (có thể bị chặn bởi bộ lọc an toàn). Hãy gửi lại câu khác.');
-    return $text;
+    if ($lastCode === 429) fail(503, 'Đã hết lượt miễn phí của Gemini trong lúc này. Đợi một chút rồi gửi lại.');
+    if ($lastCode === 503 || $lastCode === 500) fail(503, 'Gemini đang quá tải. Đợi vài giây rồi gửi lại.');
+    if ($lastCode === 0) fail(502, 'Máy chủ không kết nối được tới Gemini: ' . $lastMsg);
+    fail(502, 'Gemini báo lỗi: ' . $lastMsg);
 }
 
 // ---------- Gọi Claude ----------

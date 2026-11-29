@@ -87,5 +87,8 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - [x] 1Panel → Tên miền: đã thêm addon domain `english.ezsolar.vn` (PHP 8.5).
 - [ ] Trong 1Panel → SSL Certificates: cấp SSL cho `english.ezsolar.vn`.
 - [x] Thêm hỗ trợ **Google Gemini** (config `provider`: `anthropic` | `gemini`, `gemini_api_key`, `gemini_model`). Giao diện web đổi chữ “Claude” thành “AI”. Máy chủ đang đặt `provider = gemini`.
-- [ ] Dán **Gemini API key** (lấy miễn phí ở https://aistudio.google.com/apikey) vào `~/domains/english.ezsolar.vn/config.php`, rồi kiểm tra tên model còn dùng được.
+- [x] Đã thêm Gemini API key vào `config.php` trên máy chủ. Key hợp lệ.
+- [x] `gemini-2.5-flash` đã ngừng cho người dùng mới (lỗi 404), nên đổi sang **`gemini-3.5-flash`**, với model dự phòng `gemini-3.1-flash-lite` và `gemini-flash-lite-latest`. Máy chủ tự thử model dự phòng khi gặp lỗi 404, 429, 500 hoặc 503 (lúc thử, `gemini-3.8-flash` và `gemini-flash-latest` đang quá tải).
+- [x] **Đã thử trò chuyện thật trên english.ezsolar.vn:** lượt 1 AI mở lời (3 giây). Lượt 2 nói “i want one latte big size” thì AI sửa thành “I would like a large latte, please.”, giải thích bằng tiếng Việt và đánh dấu xong nhiệm vụ 1 (4 giây).
+- [ ] Nên tạo Gemini key mới để thay key đã dán trong chat (xoá key cũ ở AI Studio).
 - [ ] Đăng nhập quản trị, tạo tài khoản cho người dùng.
