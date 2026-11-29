@@ -555,9 +555,9 @@ function stopSpeaking() { try { tts?.stop(); } catch {} try { speechSynthesis.ca
 
 // ---------- voice in: chế độ hội thoại rảnh tay ----------
 // Bấm 🎤 một lần: micro mở suốt buổi. Lúc Claude đang trả lời/đang đọc thì bỏ qua mọi tiếng thu được
-// (tránh thu lại giọng từ loa). Bạn ngừng nói ~1.5 giây thì câu được gửi tự động.
+// (tránh thu lại giọng từ loa). Bạn ngừng nói ~3 giây thì câu được gửi tự động.
 let listening = false, handsFree = false, muted = false, draft = "", partial = "", silenceTimer = null;
-const SILENCE_MS = 1500, ECHO_GRACE_MS = 800;
+const SILENCE_MS = 3000, ECHO_GRACE_MS = 800;
 
 function showDraft() { $("input").value = (draft + (partial ? " " + partial : "")).trim(); }
 function clearDraft() { draft = ""; partial = ""; clearTimeout(silenceTimer); }
@@ -571,7 +571,7 @@ function updateMicUi() {
   btn.classList.toggle("on", handsFree);
   btn.textContent = handsFree ? "⏹ Tắt mic" : "🎤";
   $("input").placeholder = !handsFree ? "Trả lời bằng tiếng Anh… (bấm 🎤 để nói)"
-    : muted ? "Chờ Claude nói xong…" : "Mời bạn nói… (ngừng 1,5 giây là tự gửi)";
+    : muted ? "Chờ Claude nói xong…" : "Mời bạn nói… (ngừng 3 giây là tự gửi)";
 }
 
 // Gọi sau khi Claude trả lời xong (hoặc lỗi): đọc câu rồi mở lại micro.
