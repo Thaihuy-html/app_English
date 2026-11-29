@@ -3,7 +3,7 @@
 Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 
 - Mã nguồn: https://github.com/Thaihuy-html/app_English
-- Trang web (GitHub Pages, cần bật trong Settings → Pages): https://thaihuy-html.github.io/app_English/
+- Trang web (GitHub Pages): https://thaihuy-html.github.io/app_English/
 - Bản dùng tài khoản Claude (artifact trên claude.ai): https://claude.ai/artifact/5fYX1P5Q5hL3dPRue664As
 
 ## Cấu trúc thư mục
@@ -54,6 +54,6 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Người khác dùng bản API key: micro và giọng đọc trình duyệt dùng được, nhưng cần API key riêng của họ. Không có key thì chạy chế độ demo.
 
 ## Việc còn lại
-- [ ] Bật GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
+- [x] Bật GitHub Pages (main / root): trang đã chạy tại https://thaihuy-html.github.io/app_English/
 - [ ] Chia sẻ artifact (nút Share trên claude.ai) nếu muốn người khác dùng.
 - [ ] (Tuỳ chọn) Thêm chế độ rảnh tay, chờ 3 giây tự gửi và cách cuộn mới vào bản API key.
