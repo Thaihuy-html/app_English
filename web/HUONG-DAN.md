@@ -13,7 +13,9 @@ Bản web có đăng nhập. Bạn cấp tài khoản cho từng người, họ 
 ## Các bước cài
 1. **Tải gói cài:** dùng file `roleplay-web.zip` trong thư mục `dist/` của dự án. Hoặc tải ZIP của repo trên GitHub rồi lấy thư mục `web/`.
 2. **Đăng nhập trang quản lý hosting** (cPanel hoặc DirectAdmin, Mắt Bão gửi trong email) và mở **File Manager**.
-3. Vào thư mục **public_html**. Muốn app chạy ở `tenmien.com/hoc` thì tạo thư mục con `hoc` rồi vào đó.
+3. Vào thư mục **public_html**, tạo thư mục mới **`english`** rồi vào trong đó. App sẽ chạy ở `tenmien.com/english/`.
+   - ⚠️ Nếu tên miền đã có trang hoặc app khác (ví dụ `solar-app`), **không giải nén thẳng vào `public_html`** hay vào thư mục của app khác. Gói cài có `.htaccess`, `index.html` và `api.php`, có thể ghi đè file cùng tên và làm hỏng trang đang chạy.
+   - Muốn địa chỉ riêng như `english.tenmien.com`: tạo **Subdomain** trong cPanel và trỏ vào thư mục `public_html/english`.
 4. Bấm **Upload** và tải `roleplay-web.zip` lên. Sau đó bấm chuột phải vào file, chọn **Extract** để giải nén ngay tại thư mục đó.
    - Sau khi giải nén phải thấy `index.html`, `api.php`, `admin.html`, thư mục `assets/` và `data/`.
    - Nếu chúng nằm trong một thư mục con `web/`, hãy chuyển hết ra ngoài.

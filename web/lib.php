@@ -86,7 +86,8 @@ function start_session() {
     session_name('rpe_session');
     session_set_cookie_params([
         'lifetime' => 60 * 60 * 24 * 30,
-        'path' => '/',
+        // Cookie chỉ dùng trong thư mục của app (vd /english/), không lẫn với app khác cùng tên miền
+        'path' => rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/',
         'secure' => $secure,
         'httponly' => true,
         'samesite' => 'Lax',

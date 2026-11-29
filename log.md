@@ -59,6 +59,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
   - Gọi Claude API từ máy chủ, nên API key không lộ ra trình duyệt. Lời nhắc hệ thống do máy chủ tạo, nên người dùng không thể dùng key cho việc khác.
   - Dữ liệu lưu thành file `.php` có dòng chặn ở đầu, nên mở qua web chỉ ra 404 dù máy chủ bỏ qua `.htaccess`.
   - POST bắt buộc là JSON để chặn gửi chéo trang.
+  - Cookie đăng nhập chỉ dùng trong thư mục của app (vd `/english/`), không lẫn với app khác cùng tên miền (trên tên miền này đang có `solar-app`).
 - **App** (`index.html`, `assets/app.js`): đủ tính năng như bản Pro. Micro dùng Web Speech API của Chrome/Edge và **tự bật lại sau khi AI đọc xong**. Ngừng nói 3 giây thì tự gửi. Cuộn hội thoại kiểu mới. Có chọn giọng đọc (ưu tiên giọng Natural của Edge) và tốc độ đọc.
 - **Trang quản trị** (`admin.html`): tạo, sửa, khoá, xoá tài khoản; đặt lượt mỗi ngày; xem số lượt đã dùng hôm nay.
 - **Đã chạy thử** bằng PHP 8.2 trên máy, với API key giả. Kết quả đúng: đăng nhập, sai mật khẩu, tạo/sửa/khoá/xoá tài khoản, người thường không vào được quản trị, hết lượt bị chặn, file dữ liệu và `config.php` không xem được qua web, tiếng Việt có dấu lưu đúng.
@@ -74,5 +75,5 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - [ ] Chia sẻ artifact (nút Share trên claude.ai) nếu muốn người khác dùng.
 - [x] Làm bản web có đăng nhập (thư mục `web/`), có đủ chế độ rảnh tay, chờ 3 giây tự gửi và cách cuộn mới.
 - [ ] Tạo API key ở console.anthropic.com và nạp tiền.
-- [ ] Cài `dist/roleplay-web.zip` lên hosting Mắt Bão theo `web/HUONG-DAN.md`, bật SSL (https).
+- [ ] Cài `dist/roleplay-web.zip` vào thư mục riêng `public_html/english` (không đụng `solar-app`) theo `web/HUONG-DAN.md`, bật SSL (https).
 - [ ] Đăng nhập quản trị, tạo tài khoản cho người dùng.
