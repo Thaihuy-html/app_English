@@ -145,6 +145,17 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
   - Giao diện giả iPhone không lỗi JavaScript.
 - **Chưa thử trên iPhone thật.** Cần xem giọng đọc của AI có bị nhỏ hoặc phát ra loa thoại khi micro đang mở không (iPhone đôi khi làm vậy).
 
+### 15. iPhone vẫn chỉ nói được câu đầu: tự sửa micro + chẩn đoán
+- **Báo lỗi:** sau mục 14, iPhone vẫn chỉ nhận câu đầu tiên.
+- **Phỏng đoán:** khi Safari phát giọng đọc của AI, iPhone tạm dừng âm thanh của trang (AudioContext chuyển sang "interrupted"/"suspended") và/hoặc tắt tiếng micro (track muted, chỉ thu số 0), rồi không tự mở lại. Cũng có thể Safari dùng trang cũ đã lưu.
+- **Đã sửa:**
+  - Sau mỗi lần AI đọc xong: gọi `rebuildMic()` để đánh thức AudioContext; nếu micro đã bị ngắt thì mở lại micro và nối vào bộ xử lý cũ.
+  - Bộ canh mỗi 0,5 giây (`checkAudio`): không nhận khung âm thanh quá 1,2 giây, toàn im lặng tuyệt đối quá 1,5 giây, track bị tắt tiếng, hoặc AudioContext không chạy thì tự sửa. Tự sửa 4 lần không được thì nút hiện "Chạm để nói"; chạm vào thì mở lại micro.
+  - `AudioContext.onstatechange`: bị dừng thì tự đánh thức.
+  - `.htaccess`: trang HTML gửi `Cache-Control: no-cache` để điện thoại luôn lấy bản mới.
+  - **Bảng chẩn đoán:** mở `https://english.ezsolar.vn/#debug` để thấy trạng thái micro (mode, ac, track, khung, rms, nói, sửa, lỗi).
+- **Đã kiểm tra bằng giả lập:** câu 1 được gửi → giả iPhone ngắt (AudioContext interrupted, micro tắt tiếng, khung toàn 0) → phát hiện micro chết → tự sửa (AudioContext chạy lại, mở lại micro 1 lần) → câu 2 được gửi. **Chưa thử trên iPhone thật.**
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

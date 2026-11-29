@@ -15,3 +15,10 @@
 </FilesMatch>
 Options -Indexes
 DirectoryIndex index.html
+
+# Trang HTML luôn kiểm tra bản mới (để điện thoại không dùng bản cũ đã lưu)
+<IfModule mod_headers.c>
+  <FilesMatch ".html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>

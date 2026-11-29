@@ -330,7 +330,9 @@ function updateMicUi() {
 }
 
 // ===== Cách "audio": micro mở suốt buổi + tự nhận biết lúc nói (dùng cho iPhone/iPad) =====
-const vad = { ac: null, stream: null, src: null, proc: null, pre: [], pcm: [], speaking: false, voicedMs: 0, onsetMs: 0, silentMs: 0, totalMs: 0, floor: 0.008 };
+const vad = { ac: null, stream: null, src: null, proc: null, pre: [], pcm: [], speaking: false, voicedMs: 0, onsetMs: 0, silentMs: 0, totalMs: 0, floor: 0.008,
+  lastFrame: 0, zeroMs: 0, lastRms: 0, fails: 0, fixes: 0, rebuilding: false, timer: null, lastErr: "" };
+const MIC_OPTS = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
 async function startAudio() {
   // Gọi ngay trong cú chạm: iPhone chỉ cho mở micro và bật âm thanh lúc người dùng chạm
   vad.ac = new AC();
@@ -341,8 +343,42 @@ async function startAudio() {
   vad.proc.onaudioprocess = onAudio;
   vad.src.connect(vad.proc);
   vad.proc.connect(vad.ac.destination); // cần nối ra loa để trình duyệt chạy bộ xử lý (đầu ra là im lặng)
+  vad.lastFrame = Date.now(); vad.zeroMs = 0; vad.fails = 0;
+  // iPhone hay tạm dừng âm thanh của trang khi phát giọng đọc: tự đánh thức lại
+  vad.ac.onstatechange = () => { if (handsFree && vad.ac && vad.ac.state !== "running") vad.ac.resume().catch(() => {}); };
+  clearInterval(vad.timer); vad.timer = setInterval(checkAudio, 500);
+}
+// Micro còn sống không? (không nhận khung âm thanh, hoặc toàn im lặng tuyệt đối = iPhone đã tắt tiếng micro)
+function audioDead() {
+  const tr = vad.stream && vad.stream.getAudioTracks()[0];
+  return !vad.ac || vad.ac.state !== "running" || !tr || tr.readyState !== "live" || tr.muted
+    || Date.now() - vad.lastFrame > 1200 || vad.zeroMs > 1500;
+}
+// Đánh thức lại bộ xử lý âm thanh; nếu micro đã bị ngắt thì mở lại micro và nối vào bộ xử lý cũ
+async function rebuildMic() {
+  if (!vad.ac) return;
+  try { if (vad.ac.state !== "running") await vad.ac.resume(); } catch (e) { vad.lastErr = "resume:" + e.name; }
+  const tr = vad.stream && vad.stream.getAudioTracks()[0];
+  if (!tr || tr.readyState !== "live" || tr.muted || vad.zeroMs > 1500 || Date.now() - vad.lastFrame > 1200) {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia(MIC_OPTS);
+      try { vad.src && vad.src.disconnect(); } catch {}
+      try { vad.stream && vad.stream.getTracks().forEach((t) => t.stop()); } catch {}
+      vad.stream = s; vad.src = vad.ac.createMediaStreamSource(s); vad.src.connect(vad.proc);
+      vad.zeroMs = 0; vad.lastFrame = Date.now(); vad.fixes++;
+    } catch (e) { vad.lastErr = "mic:" + e.name; }
+  }
+}
+function checkAudio() {
+  if (!(handsFree && micMode === "audio" && vad.ac) || muted || state.busy) return;
+  if (!audioDead()) { vad.fails = 0; if (needTap) { needTap = false; updateMicUi(); } return; }
+  if (vad.rebuilding) return;
+  vad.rebuilding = true; vad.fails++;
+  rebuildMic().finally(() => { vad.rebuilding = false; });
+  if (vad.fails >= 4 && !needTap) { needTap = true; updateMicUi(); } // tự sửa không được: chờ người dùng chạm
 }
 function stopAudio() {
+  clearInterval(vad.timer); vad.timer = null;
   try { vad.proc && (vad.proc.onaudioprocess = null, vad.proc.disconnect()); } catch {}
   try { vad.src && vad.src.disconnect(); } catch {}
   try { vad.stream && vad.stream.getTracks().forEach((t) => t.stop()); } catch {}
@@ -353,9 +389,10 @@ function resetSpeech() { vad.pre = []; vad.pcm = []; vad.speaking = false; vad.v
 function onAudio(e) {
   const x = e.inputBuffer.getChannelData(0);
   const frameMs = (x.length / vad.ac.sampleRate) * 1000;
-  if (!handsFree || muted || state.busy) { if (vad.speaking || vad.pre.length) { resetSpeech(); updateMicUi(); } return; }
   let sum = 0; for (let i = 0; i < x.length; i++) sum += x[i] * x[i];
   const rms = Math.sqrt(sum / x.length);
+  vad.lastFrame = Date.now(); vad.lastRms = rms; vad.zeroMs = rms === 0 ? vad.zeroMs + frameMs : 0;
+  if (!handsFree || muted || state.busy) { if (vad.speaking || vad.pre.length) { resetSpeech(); updateMicUi(); } return; }
   const thr = Math.max(0.012, vad.floor * 3);
   const frame = new Float32Array(x);
   if (!vad.speaking) {
@@ -452,7 +489,7 @@ function mute() { muted = true; needTap = false; clearDraft(); stopRec(); if (mi
 function unmute() {
   setTimeout(() => {
     muted = false; clearDraft();
-    if (handsFree && micMode === "audio") { resetSpeech(); updateMicUi(); return; } // micro vẫn mở, nghe tiếp
+    if (handsFree && micMode === "audio") { resetSpeech(); vad.fails = 0; needTap = false; updateMicUi(); rebuildMic(); return; } // micro vẫn mở, nghe tiếp
     if (handsFree && tapMode) { needTap = true; updateMicUi(); return; }          // chờ người dùng chạm
     updateMicUi(); startRec();
   }, handsFree ? ECHO_GRACE_MS : 0);
@@ -475,6 +512,7 @@ $("micBtn").onclick = () => {
   if (micMode === "none") { voiceNote("Trình duyệt này không hỗ trợ micro. Hãy dùng Safari (iPhone), Chrome hoặc Edge."); return; }
   if (handsFree && muted) return;                       // AI đang trả lời
   if (micMode === "audio") {
+    if (handsFree && needTap) { needTap = false; vad.fails = 0; rebuildMic(); updateMicUi(); return; } // chạm để mở lại micro
     if (handsFree) { stopMic(); return; }
     stopSpeaking();
     handsFree = true; muted = state.busy; resetSpeech(); updateMicUi();
@@ -498,6 +536,20 @@ $("micBtn").onclick = () => {
   handsFree = true; muted = state.busy; clearDraft(); $("input").value = "";
   updateMicUi(); startRec();
 };
+
+// ---------- Chẩn đoán micro (mở trang với địa chỉ có #debug) ----------
+if (/debug/.test(location.hash)) {
+  const d = document.createElement("pre");
+  d.style.cssText = "position:fixed;left:4px;top:4px;z-index:99;margin:0;padding:6px 8px;max-width:96vw;white-space:pre-wrap;font:11px/1.35 monospace;background:rgba(0,0,0,.78);color:#7CFC9A;border-radius:8px;pointer-events:none";
+  document.body.appendChild(d);
+  setInterval(() => {
+    const tr = vad.stream && vad.stream.getAudioTracks()[0];
+    d.textContent = `mode=${micMode} ios=${IS_IOS} handsFree=${handsFree} muted=${muted} busy=${state.busy} needTap=${needTap}
+ac=${vad.ac ? vad.ac.state : "-"} track=${tr ? tr.readyState + (tr.muted ? "/MUTED" : "/on") : "-"} khung=${vad.lastFrame ? Date.now() - vad.lastFrame : "-"}ms
+rms=${vad.lastRms.toFixed(4)} nền=${vad.floor.toFixed(4)} nói=${vad.speaking} zero=${Math.round(vad.zeroMs)}ms
+sửa=${vad.fixes} lỗi=${vad.fails} ${vad.lastErr} tts=${window.speechSynthesis && speechSynthesis.speaking}`;
+  }, 300);
+}
 
 // ---------- Khởi động ----------
 (async () => {
