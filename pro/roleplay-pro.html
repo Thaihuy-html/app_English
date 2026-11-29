@@ -87,7 +87,8 @@ input, select { font: inherit; color: var(--ink); background: var(--surface); bo
 .rail .btn { width: 100%; }
 
 .convo { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.messages { position: relative; flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.spacer { flex: none; height: 0; }
 .msg { max-width: 78%; display: grid; gap: 5px; min-width: 0; }
 .msg.ai { align-self: flex-start; }
 .msg.user { align-self: flex-end; justify-items: end; }
@@ -387,7 +388,7 @@ function start(sc) {
   $("sceneIc").textContent = sc.emoji; $("sceneTitle").textContent = sc.title;
   $("sceneAi").textContent = sc.aiRole; $("sceneUser").textContent = sc.userRole;
   $("vocab").innerHTML = sc.vocab.map((v) => `<button>${esc(v)}</button>`).join("") || '<span class="muted">—</span>';
-  renderGoals(); $("messages").innerHTML = ""; $("suggestions").innerHTML = "";
+  renderGoals(); $("messages").innerHTML = '<div class="spacer" id="spacer"></div>'; turnStart = null; $("suggestions").innerHTML = "";
   show("chat");
   if (!sample) { addNote(null, { system: "Trang này cần chạy trong claude.ai để Claude đóng vai. Hãy mở link artifact trong claude.ai." }); return; }
   turn(null);
@@ -397,7 +398,24 @@ $("vocab").onclick =(e) => { if (e.target.tagName === "BUTTON") speak(e.target.t
 function renderGoals() {
   $("goals").innerHTML = state.sc.goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
 }
-const scroll = () => requestAnimationFrame(() => { const m = $("messages"); m.scrollTo({ top: m.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+// Chỉ cuộn khi nội dung mới tràn khỏi màn hình. Khi đó nhảy một lần để câu bạn vừa nói nằm ở đầu khung,
+// chừa chỗ trống bên dưới cho các lượt tiếp theo -> không cuộn liên tục mỗi lần có tin mới.
+let turnStart = null;
+function post(el) { const m = $("messages"); m.insertBefore(el, $("spacer")); return el; }
+function reveal(el) {
+  requestAnimationFrame(() => {
+    const m = $("messages"), sp = $("spacer");
+    if (!el.isConnected) return;
+    const elBottom = el.offsetTop + el.offsetHeight;
+    if (elBottom <= m.scrollTop + m.clientHeight - 8) return; // vẫn nhìn thấy: không cuộn
+    const pad = 12;
+    const anchor = turnStart && turnStart.isConnected && elBottom - turnStart.offsetTop + pad <= m.clientHeight ? turnStart : el;
+    const target = Math.max(0, anchor.offsetTop - pad);
+    // chừa đủ khoảng trống bên dưới để có thể đưa anchor lên đầu khung
+    sp.style.height = Math.max(0, target + m.clientHeight - sp.offsetTop) + "px";
+    m.scrollTo({ top: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+}
 
 function addMsg(who, text, vi) {
   const el = document.createElement("div");
@@ -405,7 +423,7 @@ function addMsg(who, text, vi) {
   el.innerHTML = `<div class="who">${esc(who === "ai" ? state.sc.aiRole : "Bạn")}</div>
     <div class="bubble">${esc(text)}${who === "ai" ? '<button class="speak" title="Nghe lại">🔊</button>' : ""}${vi ? `<span class="vi" ${$("showVi").checked ? "" : "hidden"}>${esc(vi)}</span>` : ""}</div>`;
   const sp = el.querySelector(".speak"); if (sp) sp.onclick = () => speak(text);
-  $("messages").appendChild(el); scroll();
+  post(el); if (who === "user") turnStart = el; reveal(el);
   state.transcript.push({ who, text });
   return el;
 }
@@ -415,7 +433,8 @@ function addNote(parent, c) {
   if (c.system) { n.className = "note"; n.innerHTML = `<b>Lưu ý</b>${esc(c.system)}`; }
   else if (c.ok) { n.className = "note good"; n.innerHTML = `<b>✅ Tốt lắm!</b>${esc(c.explanation_vi)}`; }
   else { n.className = "note"; n.innerHTML = `<b>✏️ Nên nói: “${esc(c.corrected)}”</b>${esc(c.explanation_vi)}`; }
-  (parent || $("messages")).appendChild(n); scroll();
+  if (parent) parent.appendChild(n); else post(n);
+  reveal(parent || n);
 }
 $("showVi").onchange = () => document.querySelectorAll(".bubble .vi").forEach((v) => (v.hidden = !$("showVi").checked));
 $("hintBtn").onclick = () => {
@@ -460,7 +479,7 @@ async function turn(userText, userEl) {
   state.busy = true; $("sendBtn").disabled = true; $("suggestions").innerHTML = "";
   const typing = document.createElement("div");
   typing.className = "msg ai"; typing.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
-  $("messages").appendChild(typing); scroll();
+  post(typing); reveal(typing);
   const turns = userText == null ? [{ role: "user", content: rules() }] : [...state.turns, { role: "user", content: userText }];
   try {
     const { text } = await sample(turns, { cache: false, modelTier: "quick" });
