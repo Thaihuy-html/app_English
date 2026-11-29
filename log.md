@@ -118,7 +118,8 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Thử qua app thật:** 5 lượt, mỗi lượt 312–489 token, 1,5–3,6 giây, sửa lỗi vẫn đúng.
 
 ### 12. Giảm thời gian chờ im lặng
-- Web english.ezsolar.vn: người dùng ngừng nói **2 giây** thì câu được tự gửi (trước là 3 giây). Sửa `SILENCE_MS` trong `web/assets/app.js`. Bản trong claude.ai vẫn là 3 giây.
+- Web english.ezsolar.vn: người dùng ngừng nói **2 giây** thì câu được tự gửi (trước là 3 giây). Sửa `SILENCE_MS` trong `web/assets/app.js`.
+- Bản trong claude.ai cũng đổi sang **2 giây** (`pro/src/app-pro.js`, đã build lại và publish lên artifact).
 
 ## Cách vận hành
 
