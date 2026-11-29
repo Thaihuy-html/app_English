@@ -64,7 +64,7 @@ $("vocab").onclick =(e) => { if (e.target.tagName === "BUTTON") speak(e.target.t
 function renderGoals() {
   $("goals").innerHTML = state.sc.goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
 }
-const scroll = () => { const m = $("messages"); m.scrollTop = m.scrollHeight; };
+const scroll = () => requestAnimationFrame(() => { const m = $("messages"); m.scrollTo({ top: m.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
 
 function addMsg(who, text, vi) {
   const el = document.createElement("div");

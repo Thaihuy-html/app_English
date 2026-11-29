@@ -69,7 +69,7 @@ input, select { font: inherit; color: var(--ink); background: var(--surface); bo
 .custom { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 8px; }
 
 /* CHAT */
-.chat-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; margin-top: 16px; height: calc(100% - 52px); min-height: 520px; }
+.chat-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; margin-top: 16px; height: calc(100dvh - 116px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 420px; }
 .rail { display: grid; gap: 10px; align-content: start; overflow-y: auto; }
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 8px; }
 .box h2 { font-size: 18px; }
@@ -397,7 +397,7 @@ $("vocab").onclick =(e) => { if (e.target.tagName === "BUTTON") speak(e.target.t
 function renderGoals() {
   $("goals").innerHTML = state.sc.goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
 }
-const scroll = () => { const m = $("messages"); m.scrollTop = m.scrollHeight; };
+const scroll = () => requestAnimationFrame(() => { const m = $("messages"); m.scrollTo({ top: m.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
 
 function addMsg(who, text, vi) {
   const el = document.createElement("div");
