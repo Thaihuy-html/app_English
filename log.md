@@ -31,7 +31,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 ## Hiện trạng (29/11/2026)
 
 - **english.ezsolar.vn đang chạy.** Đã đăng nhập và trò chuyện thật, AI sửa lỗi đúng.
-- **AI:** Google Gemini, **key trả phí**. Chạy song song `gemini-3.5-flash-lite` và `gemini-3.5-flash` (tắt suy nghĩ ngầm), lấy câu trả lời về trước; dự phòng `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Thường trả lời trong **1,6–2,5 giây**.
+- **AI:** Google Gemini, **key trả phí**. Mỗi lượt gọi **1 model** `gemini-3.5-flash-lite` (tắt suy nghĩ ngầm); khi lỗi thì lần lượt thử `gemini-3.5-flash`, `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Khoảng **1,5–2 giây** và **300–500 token** mỗi lượt.
 - **Tài khoản:** quản trị `admin` (mật khẩu chỉ nằm trong `config.php` trên máy chủ); người dùng `thaihuy`, `nhuquynh`.
 - **Lượt dùng:** 300 lượt/ngày cho mỗi người dùng và cho tài khoản mới. Quản trị 300 lượt/ngày.
 - **Tên miền:** DNS của ezsolar.vn do **Cloudflare** quản lý. Bản ghi `english` loại A trỏ về máy chủ hosting, đang bật proxy (đám mây cam), nên https dùng chứng chỉ của Cloudflare.
@@ -105,6 +105,17 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Đo từng model, 4 lần mỗi model: `gemini-flash-lite-latest` 1,1–1,3s, `gemini-3.5-flash-lite` 1,2–1,7s, `gemini-3.1-flash-lite` 1,6–2,0s, `gemini-3.5-flash` 1,6–2,1s, `gemini-3.8-flash` 3,0–4,2s, `gemini-flash-latest` 5,9–7,2s. Không lượt nào lỗi hay treo.
 - Giữ cấu hình: chạy song song `gemini-3.5-flash-lite` và `gemini-3.5-flash`.
 - Đo qua app: **8/8 lượt thành công, 1,5–2,9 giây**.
+
+### 11. Giảm hao token
+- **Nguyên nhân hao:** (1) gửi song song 2 model nên tốn gấp đôi; (2) mỗi lượt gửi lại tới 40 tin cũ, câu cũ của AI kèm cả bản dịch, gợi ý, lời sửa; (3) luôn tạo bản dịch tiếng Việt dù người dùng tắt; (4) lời nhắc hệ thống dài.
+- **Đã sửa:**
+  - Mặc định chỉ gọi 1 model. Bật lại chạy song song bằng `gemini_race => true` trong `config.php` nếu Gemini hay nghẽn.
+  - Chỉ gửi **12 tin gần nhất** (6 lượt). Câu cũ của AI rút gọn còn `{"reply": "..."}`. Tiến độ nhiệm vụ vẫn cộng dồn ở trình duyệt.
+  - **Chỉ dịch khi bật "Hiện bản dịch tiếng Việt"** (trình duyệt gửi `vi: true`). Câu cũ không có bản dịch nếu lúc đó đang tắt.
+  - Lời nhắc hệ thống viết gọn lại, câu trả lời 1–2 câu ngắn, 2 câu gợi ý thay vì 3.
+  - API trả thêm `tokens` (số token Google báo) để theo dõi.
+- **Đo trên cùng đoạn hội thoại 8 lượt (gọi Gemini thật):** cũ **14.413 token**, mới **3.159 token**, giảm khoảng **78%**.
+- **Thử qua app thật:** 5 lượt, mỗi lượt 312–489 token, 1,5–3,6 giây, sửa lỗi vẫn đúng.
 
 ## Cách vận hành
 

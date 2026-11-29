@@ -9,8 +9,10 @@ return [
     // Gemini: lấy key miễn phí ở https://aistudio.google.com/apikey (bắt đầu bằng AIza)
     'gemini_api_key' => 'AIza...',
     'gemini_model' => 'gemini-3.5-flash-lite',
-    // Model chạy đua cùng model chính (lấy câu trả lời về trước), rồi các model dự phòng khi cả hai lỗi
+    // Model dự phòng, dùng lần lượt khi model chính lỗi
     'gemini_fallback_models' => ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'],
+    // true = gửi song song model chính và model dự phòng đầu tiên, lấy câu về trước (nhanh hơn khi Gemini nghẽn, nhưng tốn gấp đôi token)
+    'gemini_race' => false,
 
     // Claude: API key tạo ở https://console.anthropic.com (Settings → API Keys)
     'anthropic_api_key' => 'sk-ant-...',

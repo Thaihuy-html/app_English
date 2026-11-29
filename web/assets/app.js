@@ -186,7 +186,7 @@ async function turn(userText, userEl) {
   post(typing); reveal(typing);
   const history = userText == null ? [] : [...state.history, { role: "user", content: userText }];
   try {
-    const res = await api("chat", { scenario: scenarioPayload(), level: state.level, history });
+    const res = await api("chat", { scenario: scenarioPayload(), level: state.level, history, vi: $("showVi").checked });
     updateQuota(res.used_today, res.daily_limit);
     const r = parseJson(res.text);
     // Lượt mở đầu: máy chủ tự thêm lời nhắc mở đầu, nên chỉ lưu câu trả lời của AI kèm lời nhắc đó.

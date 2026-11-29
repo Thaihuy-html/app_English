@@ -238,7 +238,9 @@ function call_gemini($system, $messages, $max_tokens, $need = null) {
         curl_multi_add_handle($mh, $ch);
         $live[(int)$ch] = [$model, $thinking, $ch];
     };
-    foreach (array_slice($models, 0, 2) as $m) $add($m, true, 10);
+    // Mặc định chỉ gọi 1 model (tiết kiệm token). Bật 'gemini_race' => true để gửi song song 2 model khi mạng hay nghẽn.
+    $raceN = cfg('gemini_race') ? 2 : 1;
+    foreach (array_slice($models, 0, $raceN) as $m) $add($m, true, 10);
 
     $result = null;
     while ($live && $result === null) {
@@ -255,7 +257,7 @@ function call_gemini($system, $messages, $max_tokens, $need = null) {
             $data = $res ? json_decode($res, true) : null;
             if ($code === 200) {
                 $text = gemini_text($data);
-                if (($clean = clean_json($text, $need)) !== null) { $result = $clean; break; }
+                if (($clean = clean_json($text, $need)) !== null) { $result = $clean; $GLOBALS['ai_tokens'] = $data['usageMetadata'] ?? null; break; }
                 $lastCode = 502; $lastMsg = 'Gemini trả lời sai định dạng';
                 continue;
             }
@@ -272,14 +274,14 @@ function call_gemini($system, $messages, $max_tokens, $need = null) {
     if ($result !== null) return $result;
 
     // Cả 2 model đều lỗi: thử lần lượt các model dự phòng, chờ ngắn.
-    foreach (array_slice($models, 2) as $model) {
+    foreach (array_slice($models, $raceN) as $model) {
         foreach ([true, false] as $thinking) {
             $ch = gemini_handle($model, $makeBody($thinking), $key, 10);
             $res = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
             $data = $res ? json_decode($res, true) : null;
-            if ($code === 200 && ($clean = clean_json(gemini_text($data), $need)) !== null) return $clean;
+            if ($code === 200 && ($clean = clean_json(gemini_text($data), $need)) !== null) { $GLOBALS['ai_tokens'] = $data['usageMetadata'] ?? null; return $clean; }
             if ($code === 200) { $lastCode = 502; $lastMsg = 'Gemini trả lời sai định dạng'; break; }
             $msg = $data['error']['message'] ?? ($code ? "lỗi $code" : 'hết thời gian chờ');
             $lastCode = $code; $lastMsg = $msg;

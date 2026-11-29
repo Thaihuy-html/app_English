@@ -93,14 +93,20 @@ case 'POST chat':
     $level = level_in();
     $history = body()['history'] ?? [];
     if (!is_array($history)) fail(400, 'Lịch sử hội thoại không hợp lệ.');
-    $history = array_slice($history, -40);
+    // Tiết kiệm token: chỉ gửi 12 tin gần nhất (6 lượt), câu cũ của AI chỉ giữ phần "reply".
+    $history = array_slice($history, -12);
     $messages = [];
     foreach ($history as $m) {
         $role = ($m['role'] ?? '') === 'assistant' ? 'assistant' : 'user';
         $content = str_in($m['content'] ?? '', 4000);
         if ($content === '') continue;
+        if ($role === 'assistant') {
+            $old = json_decode((string)clean_json($content, 'reply'), true);
+            if ($old) $content = json_encode(['reply' => $old['reply']], JSON_UNESCAPED_UNICODE);
+        }
         $messages[] = ['role' => $role, 'content' => $content];
     }
+    $wantVi = !empty(body()['vi']);
     // Lượt đầu: chưa có câu nào của người học, yêu cầu AI mở lời.
     if (!$messages || $messages[0]['role'] !== 'user') {
         array_unshift($messages, ['role' => 'user', 'content' => '[Start the role-play now. Greet the learner in character and open the conversation.]']);
@@ -108,21 +114,19 @@ case 'POST chat':
     if (end($messages)['role'] !== 'user') fail(400, 'Lượt cuối phải là câu của người học.');
     $goals = [];
     foreach ($sc['goals'] as $i => $g) $goals[] = "$i: $g";
-    $system = "You are an English conversation partner in a role-play app for Vietnamese learners.
-SCENARIO: {$sc['setting']}
-YOU PLAY: {$sc['aiRole']}. THE LEARNER PLAYS: {$sc['userRole']}.
-LEARNER LEVEL: $level
-LEARNER GOALS (indexed from 0): " . implode('; ', $goals) . "
-RULES: Stay in character. Reply in English, 1-3 sentences, usually ending with a question. Gently steer so the learner can complete the goals. Teaching goes only in \"correction\". Evaluate the learner's LAST message for grammar, vocabulary and naturalness. Only take part in this English role-play; if the learner asks for something unrelated, steer back to the scenario in character.
-Respond with ONLY a JSON object, no markdown fences:
-{\"reply\":\"in-character English reply\",\"reply_vi\":\"Vietnamese translation of reply\",
-\"correction\": null | {\"ok\":true,\"explanation_vi\":\"short praise in Vietnamese\"} | {\"ok\":false,\"corrected\":\"better version of learner's sentence\",\"explanation_vi\":\"short Vietnamese explanation\"},
-\"suggestions\":[\"2-3 English replies the learner could say next, at their level\"],
-\"goals_done\":[indexes of goals completed so far]}
-\"correction\" is null when the learner has not said anything yet.";
-    $text = call_ai($system, $messages, 800, 'reply');
+    // Lời nhắc ngắn gọn để tiết kiệm token; chỉ dịch tiếng Việt khi người dùng bật "Hiện bản dịch".
+    $viField = $wantVi ? '"reply_vi":"Vietnamese translation",' : '';
+    $system = "English role-play partner for Vietnamese learners.
+Scene: {$sc['setting']}
+You: {$sc['aiRole']}. Learner: {$sc['userRole']}. Level: $level
+Goals (index: goal): " . implode('; ', $goals) . "
+Stay in character; 1-2 short sentences, usually ending with a question; steer toward the goals; stay on this scene. Judge only the learner's last message (grammar, word choice, naturalness).
+Output ONLY JSON:
+{\"reply\":\"English\",$viField\"correction\":null|{\"ok\":true,\"explanation_vi\":\"short Vietnamese praise\"}|{\"ok\":false,\"corrected\":\"better sentence\",\"explanation_vi\":\"short Vietnamese reason\"},\"suggestions\":[\"2 short possible learner replies\"],\"goals_done\":[indexes done so far]}
+correction=null if the learner has not spoken yet.";
+    $text = call_ai($system, $messages, 600, 'reply');
     $used = usage_add($u['username']);
-    respond(['text' => $text, 'used_today' => $used, 'daily_limit' => $u['daily_limit']]);
+    respond(['text' => $text, 'used_today' => $used, 'daily_limit' => $u['daily_limit'], 'tokens' => $GLOBALS['ai_tokens'] ?? null]);
 
 case 'POST feedback':
     $u = require_user();
