@@ -197,7 +197,10 @@ function browserSpeak(text) {
     speechSynthesis.speak(u);
   } catch { voiceNote("Trình duyệt này không đọc được thành tiếng. Hãy thử Chrome hoặc Edge."); }
 }
-function speak(text) {
+let listening = false;
+async function speak(text) {
+  // Không bao giờ đọc khi micro đang nghe: micro sẽ thu lại giọng đọc từ loa.
+  if (listening && dict) { try { await dict.stop(); } catch {} }
   if (tts && !ttsBroken) {
     tts.speak(text, { language: "en" }).then(() => voiceNote("")).catch((e) => {
       const code = e?.code || "error";
@@ -215,19 +218,32 @@ function stopSpeaking() { try { tts?.stop(); } catch {} try { speechSynthesis.ca
 // ---------- voice in ----------
 function setupDictation() {
   const btn = $("micBtn"); btn.hidden = false;
-  let base = "";
+  let base = "", sendWhenDone = false;
+  const idleLabel = "🎤", onLabel = "⏹ Gửi";
+  btn.textContent = idleLabel;
   dict.onPartial(({ text }) => { $("input").value = (base + " " + text).trim(); });
   dict.onFinal(({ text }) => { base = (base + " " + text).trim(); $("input").value = base; });
   dict.onState(({ state: s, reason }) => {
-    btn.classList.toggle("on", s === "listening" || s === "starting");
-    if (s === "idle" && (reason === "unavailable" || reason === "not_granted")) btn.hidden = true;
+    listening = s === "listening" || s === "starting";
+    btn.classList.toggle("on", listening || s === "finishing");
+    btn.textContent = listening ? onLabel : idleLabel;
+    $("input").placeholder = listening ? "Đang nghe… nói tiếng Anh, xong thì bấm ⏹ Gửi" : "Trả lời bằng tiếng Anh…";
+    if (s !== "idle") return;
+    if (reason === "unavailable" || reason === "not_granted") btn.hidden = true;
+    if (sendWhenDone) {
+      sendWhenDone = false;
+      if ($("input").value.trim()) $("composer").requestSubmit();
+    }
   });
   btn.onclick = () => {
-    if (btn.classList.contains("on")) { dict.stop().catch(() => {}); return; }
-    base = $("input").value.trim();
+    if (listening) { sendWhenDone = true; dict.stop().catch(() => {}); return; }
+    if (state.busy) return;
     stopSpeaking();
+    base = $("input").value.trim();
     dict.start({ language: "en-US" }).catch((e) => { if (e?.code === "not_granted" || e?.code === "unavailable") btn.hidden = true; });
   };
+  // Gửi bằng nút Gửi/Enter trong lúc đang nghe: tắt micro trước.
+  $("composer").addEventListener("submit", () => { if (listening) { sendWhenDone = false; dict.stop().catch(() => {}); } }, true);
 }
 
 renderHome();
