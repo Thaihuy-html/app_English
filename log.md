@@ -2,107 +2,116 @@
 
 Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 
-- Mã nguồn: https://github.com/Thaihuy-html/app_English
-- Trang web (GitHub Pages): https://thaihuy-html.github.io/app_English/
-- Bản dùng tài khoản Claude (artifact trên claude.ai): https://claude.ai/artifact/5fYX1P5Q5hL3dPRue664As
+## Đường dẫn
+
+| | Địa chỉ | Dùng để |
+|---|---|---|
+| **Web chính (có đăng nhập)** | https://english.ezsolar.vn | Người dùng đăng nhập bằng tài khoản do quản trị viên cấp. AI: Google Gemini |
+| Trang quản trị | https://english.ezsolar.vn/admin.html | Cấp, sửa, khoá, xoá tài khoản, đặt lượt mỗi ngày |
+| Bản trong claude.ai | https://claude.ai/artifact/5fYX1P5Q5hL3dPRue664As | Chủ dự án tự luyện bằng gói Claude Pro |
+| Trang giới thiệu (GitHub Pages) | https://thaihuy-html.github.io/app_English/ | Cửa vào: nút mở bản claude.ai và bản API key |
+| Mã nguồn | https://github.com/Thaihuy-html/app_English | Repo **công khai**. Không đưa mật khẩu, key hay `config.php` lên đây |
 
 ## Cấu trúc thư mục
 
 | File | Vai trò |
 |---|---|
-| `index.html` | Trang giới thiệu (cửa vào) trên GitHub Pages, có nút mở bản trong claude.ai |
-| `api.html`, `app.js`, `style.css` | Bản web dùng Anthropic API key, có chế độ demo khi chưa nhập key |
-| `scenarios.js` | 8 tình huống nhập vai, dùng chung cho cả hai bản |
-| `pro/src/head.html`, `pro/src/app-pro.js` | Mã nguồn bản chạy trong claude.ai |
-| `pro/build.sh` | Ghép mã nguồn bản Pro thành `pro/roleplay-pro.html` để publish |
-| `README.md` | Hướng dẫn chạy |
-| `web/` | **Bản web có đăng nhập** (PHP) để cài lên hosting Mắt Bão: `index.html` app, `admin.html` quản trị, `api.php` + `lib.php` máy chủ, `config.sample.php` mẫu cấu hình, `HUONG-DAN.md` cách cài |
-| `dist/roleplay-web.zip` | Gói cài sẵn của thư mục `web/` để tải lên hosting |
+| `web/` | **Bản web chính** (PHP), đang chạy ở english.ezsolar.vn |
+| `web/index.html`, `web/assets/app.js`, `web/assets/app.css` | Giao diện: đăng nhập, chọn tình huống, hội thoại |
+| `web/admin.html`, `web/assets/admin.js` | Trang quản trị tài khoản |
+| `web/api.php`, `web/lib.php` | Máy chủ: đăng nhập, giới hạn lượt, gọi AI (Gemini hoặc Claude) |
+| `web/config.sample.php` | Mẫu cấu hình. Trên máy chủ đổi tên thành `config.php` |
+| `web/assets/scenarios.js` | Bản sao `scenarios.js` dùng cho bản web |
+| `web/HUONG-DAN.md` | Hướng dẫn cài lên hosting |
+| `dist/roleplay-web.zip` | Gói cài sẵn của `web/` |
+| `pro/src/`, `pro/build.sh`, `pro/roleplay-pro.html` | Bản chạy trong claude.ai (artifact) |
+| `index.html` | Trang giới thiệu trên GitHub Pages |
+| `api.html`, `app.js`, `style.css`, `scenarios.js` | Bản web cũ: người dùng tự nhập Anthropic API key trên trình duyệt, có chế độ demo |
 
-## Các việc đã làm (29/11/2026)
+## Hiện trạng (29/11/2026)
 
-### 1. Bản web dùng API key
-- Có 8 tình huống: quán cà phê, sân bay, phỏng vấn xin việc, khách sạn, khám bác sĩ, mua sắm, hỏi đường, làm quen ở bữa tiệc. Người dùng cũng tự tạo được tình huống riêng.
-- Có 3 trình độ: Cơ bản (A1–A2), Trung cấp (B1–B2), Nâng cao (C1–C2).
+- **english.ezsolar.vn đang chạy.** Đã đăng nhập và trò chuyện thật, AI sửa lỗi đúng.
+- **AI:** Google Gemini, gói miễn phí. Model chính `gemini-3.5-flash`, dự phòng `gemini-3.1-flash-lite` và `gemini-flash-lite-latest`.
+- **Tài khoản:** quản trị `admin` (mật khẩu chỉ nằm trong `config.php` trên máy chủ); người dùng `thaihuy`, `nhuquynh`.
+- **Lượt dùng:** 300 lượt/ngày cho mỗi người dùng và cho tài khoản mới. Quản trị 300 lượt/ngày.
+- **Tên miền:** DNS của ezsolar.vn do **Cloudflare** quản lý. Bản ghi `english` loại A trỏ về máy chủ hosting, đang bật proxy (đám mây cam), nên https dùng chứng chỉ của Cloudflare.
+- **Hosting:** 1Panel + LiteSpeed. App nằm ở `~/domains/english.ezsolar.vn` (addon domain, ngoài `public_html`). **Không đụng gì của `solar-app`** (ezsolar.vn).
+
+## Các việc đã làm
+
+### 1. Bản web đầu tiên (dùng Anthropic API key trên trình duyệt)
+- 8 tình huống: quán cà phê, sân bay, phỏng vấn xin việc, khách sạn, khám bác sĩ, mua sắm, hỏi đường, làm quen ở bữa tiệc. Người dùng cũng tự tạo được tình huống riêng.
+- 3 trình độ: Cơ bản (A1–A2), Trung cấp (B1–B2), Nâng cao (C1–C2).
 - Sau mỗi câu, AI sửa lỗi kèm giải thích bằng tiếng Việt, gợi ý câu trả lời 💡 và có bản dịch tiếng Việt.
 - Mỗi tình huống có danh sách nhiệm vụ tự đánh dấu khi hoàn thành. Cuối buổi có chấm điểm ngữ pháp, từ vựng, độ trôi chảy và nhiệm vụ.
-- Nói bằng micro và nghe AI đọc qua Web Speech API (Chrome/Edge).
-- API key chỉ lưu trong trình duyệt (localStorage) và gọi thẳng tới api.anthropic.com. Không có key thì chạy chế độ demo với kịch bản mẫu.
+- Micro và giọng đọc dùng Web Speech API (Chrome/Edge). Không có key thì chạy chế độ demo.
 
-### 2. Bản dùng tài khoản Claude Pro (artifact trên claude.ai)
-- Gói Claude Pro không có API key, nên tôi làm thêm bản chạy trong claude.ai. Bản này gọi Claude bằng tài khoản của người xem qua capability `sample`.
-- Giọng đọc dùng capability `tts`. Nếu giọng Claude lỗi thì tự chuyển sang giọng của trình duyệt. Có nút "Nghe thử giọng đọc".
-- Micro dùng capability `dictation`.
+### 2. Bản trong claude.ai (dùng gói Claude Pro)
+- Gói Claude Pro không có API key, nên làm bản chạy trong claude.ai. Bản này gọi Claude bằng tài khoản **của người xem** (capability `sample`). Giọng đọc dùng `tts`, micro dùng `dictation`.
+- Sửa lỗi: không nghe thấy giọng đọc (tự chuyển sang giọng trình duyệt, hiện lý do lỗi); micro thu lại giọng đọc từ loa (micro và giọng đọc không chạy cùng lúc); câu cũ lặp lại ở lượt sau.
+- **Chế độ rảnh tay:** bấm 🎤 một lần, micro mở suốt buổi, ngừng nói **3 giây** thì tự gửi.
+- **Cuộn hội thoại:** chỉ cuộn khi tin mới tràn màn hình, đưa câu vừa nói lên đầu khung.
 
-### 3. Sửa lỗi và cải tiến bản Pro
-- **Lỗi không nghe thấy giọng đọc:** lỗi của giọng Claude bị nuốt mất nên không biết nguyên nhân. Đã thêm dòng hiện lý do lỗi và tự chuyển sang giọng trình duyệt.
-- **Lỗi micro thu lại giọng đọc của Claude từ loa:** micro và giọng đọc giờ không bao giờ chạy cùng lúc.
-- **Chế độ hội thoại rảnh tay:** bấm 🎤 một lần thì micro mở suốt buổi. Trong lúc Claude trả lời và đọc, trang bỏ qua tiếng thu được. Người dùng ngừng nói thì câu được tự gửi. Trang không được phép tự bật micro nếu người dùng không bấm, nên không làm cách "tự bật mic sau mỗi lượt".
-- **Lỗi câu cũ lặp lại ở lượt sau:** mỗi lần gửi, trang xóa bản nháp và bỏ qua chữ đến muộn.
-- Thời gian chờ im lặng trước khi tự gửi tăng từ 1,5 giây lên **3 giây**.
-- **Cuộn hội thoại:** trước đây khung không có chiều cao cố định nên cả trang dài ra. Giờ khung cố định theo màn hình và chỉ cuộn khi tin mới tràn ra ngoài. Khi cuộn, trang đưa câu người dùng vừa nói lên đầu khung và chừa chỗ trống bên dưới, nên không cuộn liên tục.
+### 3. GitHub và GitHub Pages
+- Repo https://github.com/Thaihuy-html/app_English, nhánh `main`. Commit và đẩy lên sau mỗi thay đổi.
+- GitHub Pages chạy trang giới thiệu `index.html`. Bản API key cũ chuyển sang `api.html`.
 
-### 4. Git và GitHub
-- Khởi tạo git ở máy, commit sau mỗi lần thay đổi.
-- Đẩy lên https://github.com/Thaihuy-html/app_English, nhánh `main`.
-
-### 5. Trang cửa vào cho GitHub Pages
-- `index.html` mới là trang giới thiệu, gồm hội thoại mẫu, các bước sử dụng, danh sách tình huống, bảng so sánh hai cách dùng, nút "Mở trong Claude" và nút "Dùng bằng API key".
-- Bản API key chuyển sang `api.html`.
-
-### 6. Bản web có đăng nhập cho hosting Mắt Bão (thư mục `web/`)
-- Người dùng muốn người khác dùng app giống mình nhưng **bằng tài khoản do mình cấp**. Gói Claude Pro không chia sẻ được, nên dùng API key của chủ app, đặt trên máy chủ.
-- **Máy chủ PHP** (`api.php`, `lib.php`), chạy trên hosting Linux PHP 7.4+:
-  - Đăng nhập bằng phiên PHP (cookie httponly). Mật khẩu mã hoá bằng `password_hash`. Sai 10 lần thì chặn 15 phút.
-  - Tài khoản quản trị khai báo trong `config.php`. Người dùng thường lưu trong `data/users.php`.
-  - Giới hạn lượt mỗi ngày cho từng người (giờ Việt Nam).
-  - Gọi Claude API từ máy chủ, nên API key không lộ ra trình duyệt. Lời nhắc hệ thống do máy chủ tạo, nên người dùng không thể dùng key cho việc khác.
-  - Dữ liệu lưu thành file `.php` có dòng chặn ở đầu, nên mở qua web chỉ ra 404 dù máy chủ bỏ qua `.htaccess`.
+### 4. Bản web có đăng nhập (`web/`)
+- Mục đích: người khác dùng app bằng **tài khoản do chủ dự án cấp**. Gói Claude Pro không chia sẻ được, nên AI chạy bằng API key đặt trên máy chủ.
+- **Máy chủ PHP** (`api.php`, `lib.php`, PHP 7.4+):
+  - Đăng nhập bằng phiên PHP (cookie httponly, chỉ dùng trong thư mục app). Mật khẩu mã hoá bằng `password_hash`. Sai 10 lần thì chặn 15 phút.
+  - Tài khoản quản trị khai báo trong `config.php`. Người dùng lưu trong `data/users.php`. Lượt mỗi ngày tính theo giờ Việt Nam.
+  - Gọi AI từ máy chủ, nên key không lộ ra trình duyệt. Lời nhắc hệ thống do máy chủ tạo, nên không ai dùng key cho việc khác được.
+  - File dữ liệu có đuôi `.php` và dòng chặn ở đầu. `config.php`, `lib.php`, `data/` đều trả về 403 khi mở qua web.
   - POST bắt buộc là JSON để chặn gửi chéo trang.
-  - `.htaccess` của app có `RewriteEngine On` riêng để rewrite của thư mục cha không áp vào app.
-  - Trên `ezsolar.vn`, `.htaccess` gốc chuyển mọi đường dẫn vào `solar-app/public`, nên `ezsolar.vn/english/` không dùng được. Phải dùng subdomain `english.ezsolar.vn`.
-  - Cookie đăng nhập chỉ dùng trong thư mục của app (vd `/english/`), không lẫn với app khác cùng tên miền (trên tên miền này đang có `solar-app`).
-- **App** (`index.html`, `assets/app.js`): đủ tính năng như bản Pro. Micro dùng Web Speech API của Chrome/Edge và **tự bật lại sau khi AI đọc xong**. Ngừng nói 3 giây thì tự gửi. Cuộn hội thoại kiểu mới. Có chọn giọng đọc (ưu tiên giọng Natural của Edge) và tốc độ đọc.
-- **Trang quản trị** (`admin.html`): tạo, sửa, khoá, xoá tài khoản; đặt lượt mỗi ngày; xem số lượt đã dùng hôm nay.
-- **Đã chạy thử** bằng PHP 8.2 trên máy, với API key giả. Kết quả đúng: đăng nhập, sai mật khẩu, tạo/sửa/khoá/xoá tài khoản, người thường không vào được quản trị, hết lượt bị chặn, file dữ liệu và `config.php` không xem được qua web, tiếng Việt có dấu lưu đúng.
-- **Chưa chạy thử**: gọi Claude thật (cần API key thật), giao diện trên trình duyệt, và cài lên hosting Mắt Bão.
+- **App:** đủ tính năng như bản claude.ai. Micro **tự bật lại sau khi AI đọc xong**. Có chọn giọng đọc và tốc độ đọc.
+- **Trang quản trị:** tạo, sửa, khoá, xoá tài khoản; đặt lượt mỗi ngày; xem số lượt đã dùng hôm nay.
 
-### 7. Sửa lỗi bản web sau khi cài
-- **Khung “Nhận xét buổi luyện tập” hiện đè lên form đăng nhập:** CSS `.modal { display: grid }` ghi đè thuộc tính `hidden`. Bản trong claude.ai không bị vì khung trang có sẵn quy tắc này. Đã thêm `[hidden] { display: none !important; }` vào `assets/app.css`.
-- Thêm số phiên bản vào đường dẫn CSS/JS (`?v=...`) để Cloudflare và trình duyệt không dùng bản cũ sau mỗi lần cập nhật. **Mỗi lần sửa CSS/JS phải đổi số này trong `index.html` và `admin.html`.**
+### 5. Cài lên hosting (english.ezsolar.vn)
+- Kết nối SSH bằng khoá riêng cho dự án. Thông tin kết nối và bản sao khoá nằm ở **`D:\SSH-backup\DOC-TOI.txt`** trên máy của chủ dự án, không ghi vào repo công khai.
+- `ezsolar.vn/english/` không dùng được vì `.htaccess` của solar-app chuyển mọi đường dẫn vào solar-app. Vì vậy dùng subdomain `english.ezsolar.vn`.
+- 1Panel tạo addon domain `english.ezsolar.vn` với thư mục `~/domains/english.ezsolar.vn`. App được chuyển vào đó. Trang mặc định của 1Panel đổi tên thành `index.htm.mac-dinh-1panel`.
+- DNS: thêm bản ghi `english` ở **Cloudflare** (trang DNS khác không có tác dụng vì NS là Cloudflare).
+- Sửa lỗi sau khi cài: khung "Nhận xét buổi luyện tập" hiện đè lên form đăng nhập vì CSS ghi đè thuộc tính `hidden`. Đã thêm `[hidden] { display: none !important; }`.
+- Thêm số phiên bản vào đường dẫn CSS/JS (`?v=...`) để Cloudflare và trình duyệt không dùng bản cũ.
 
-### 8. Thiết kế lại giao diện web (english.ezsolar.vn)
-- **Ý tưởng:** mỗi tình huống là một “cảnh diễn”. Lời sửa lỗi trình bày như **nét bút đỏ của giáo viên** (nhãn chữ viết tay “Nên nói”, câu đúng gạch chân lượn sóng đỏ). Câu đúng thì có nhãn xanh “Chuẩn rồi!”.
-- **Màu và chữ:** nền xám xanh nhạt, chữ đậm màu mực, màu nhấn xanh cobalt, đỏ bút sửa bài, xanh lá cho nhiệm vụ xong. Có đủ giao diện sáng và tối theo máy. Font: Bricolage Grotesque (tiêu đề), Inter (nội dung), Caveat (nhãn bút đỏ).
-- **Điện thoại (<700px):** hội thoại toàn màn hình, ẩn thanh trên cùng. Nút 🎤 tròn to dưới ngón cái, nút gửi ↑, gợi ý cuộn ngang. Vòng tiến độ nhiệm vụ trên đầu, bấm vào mở **bảng trượt từ dưới lên** (nhiệm vụ, từ vựng, giọng nói). Nhận xét cuối buổi cũng trượt lên từ đáy. Ô nhập cỡ chữ 16px để iPhone không tự phóng to. Có tính vùng an toàn (tai thỏ, thanh home). Khi đã đăng nhập chỉ giữ logo trên thanh trên cùng.
-- **Máy tính bảng (700–1023px):** lưới 3 cột, hội thoại rộng, bảng nhiệm vụ trượt lên.
-- **Máy tính (≥1024px):** lưới 4 cột, cột nhiệm vụ cố định bên phải.
-- Trang chủ có 3 bước Nói → Được sửa → Chấm điểm, chọn trình độ dạng nút gạt, thẻ tình huống ghi rõ vai AI và vai bạn. Trang đăng nhập có phần giới thiệu.
-- Nút micro hiện trạng thái: 🎤 Nói, ⏹ Tắt mic (đỏ, nhấp nháy), ⏳ Chờ AI (xám).
-- **Đã kiểm tra bằng ảnh chụp Chrome chạy ngầm** (dữ liệu giả, không gọi máy chủ) ở 390px, 820px và 1366px, cả sáng lẫn tối: đăng nhập, trang chủ, hội thoại, bảng trượt, nhận xét.
+### 6. Chuyển sang Google Gemini
+- Máy chủ chọn được nhà cung cấp bằng `provider` trong `config.php`: `gemini` hoặc `anthropic`. Giao diện dùng chữ "AI" thay cho "Claude".
+- `gemini-2.5-flash` đã ngừng cho người dùng mới (lỗi 404), nên đổi sang `gemini-3.5-flash`. Khi gặp lỗi 404, 429, 500 hoặc 503, máy chủ tự thử model dự phòng.
+- Thử thật: AI mở lời trong 3 giây. Với câu "i want one latte big size", AI sửa thành "I would like a large latte, please." và giải thích bằng tiếng Việt (4 giây).
 
-### 9. Tăng lượt dùng
-- Lượt mỗi ngày cho tài khoản mới (`default_daily_limit` trong `config.php` trên máy chủ): 60 → **300**.
-- Hai tài khoản đang có `thaihuy` và `nhuquynh`: 60 → **300** lượt/ngày.
+### 7. Thiết kế lại giao diện
+- **Ý tưởng:** mỗi tình huống là một "cảnh diễn". Lời sửa lỗi như **nét bút đỏ của giáo viên** (nhãn viết tay "Nên nói", câu đúng gạch chân lượn sóng đỏ). Nói đúng thì có nhãn xanh "Chuẩn rồi!".
+- Màu nhấn xanh cobalt, đỏ cho phần sửa bài, xanh lá cho nhiệm vụ xong. Có giao diện sáng và tối theo máy. Font: Bricolage Grotesque, Inter, Caveat.
+- **Điện thoại:** hội thoại toàn màn hình, nút 🎤 to ở đáy. Bấm vòng tiến độ nhiệm vụ để mở bảng trượt (nhiệm vụ, từ vựng, giọng nói). Ô nhập cỡ chữ 16px để iPhone không tự phóng to.
+- **Máy tính bảng:** lưới 3 cột, bảng trượt. **Máy tính:** lưới 4 cột, cột nhiệm vụ cố định.
+- Nút micro hiện trạng thái: 🎤 Nói → ⏹ Tắt mic (đỏ) → ⏳ Chờ AI (xám).
+- Đã kiểm tra bằng ảnh chụp Chrome ở 390px, 820px và 1366px, sáng và tối. Chưa thử trên điện thoại thật.
+
+### 8. Tăng lượt dùng
+- `default_daily_limit`: 60 → **300**. Tài khoản `thaihuy`, `nhuquynh`: 60 → **300** lượt/ngày.
+
+## Cách vận hành
+
+- **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.
+- **Đổi Gemini key:** mở Terminal trong 1Panel, chạy lần lượt:
+  ```
+  read -s -p "Dan key: " K; echo
+  sed -i "s|'gemini_api_key' => '[^']*'|'gemini_api_key' => '$K'|" ~/domains/english.ezsolar.vn/config.php; unset K; echo XONG
+  ```
+- **Quay về Claude:** trong `config.php`, đổi `'provider' => 'gemini'` thành `'anthropic'` và điền `anthropic_api_key`.
+- **Cập nhật code:** sửa trong `web/`, **đổi số `?v=` trong `index.html` và `admin.html`**, rồi tải lên `~/domains/english.ezsolar.vn`. Không ghi đè `config.php` và `data/`.
+- **Thu hồi quyền SSH của khoá dự án:** trong Terminal của 1Panel, chạy `sed -i '/rp-deploy/d' ~/.ssh/authorized_keys`.
 
 ## Ghi chú quan trọng
-- Không có cách hợp lệ để dùng tài khoản Claude Pro trên trang ngoài claude.ai, ví dụ GitHub Pages. Lấy token đăng nhập dán vào trang là vi phạm điều khoản và làm lộ tài khoản.
-- Người khác dùng bản trong claude.ai: artifact phải được chia sẻ (Share), họ đăng nhập claude.ai và lượt dùng tính vào tài khoản của họ. Người ngoài tổ chức của chủ artifact **không có micro và giọng Claude**, chỉ gõ phím và nghe giọng trình duyệt.
-- Người khác dùng bản API key: micro và giọng đọc trình duyệt dùng được, nhưng cần API key riêng của họ. Không có key thì chạy chế độ demo.
+- **Không có cách hợp lệ để người khác dùng gói Claude Pro của chủ dự án**, dù qua link artifact, GitHub Pages hay web riêng. Link artifact luôn tính lượt vào tài khoản của người mở. Chia sẻ đăng nhập hoặc token Pro là vi phạm điều khoản và có thể bị khoá tài khoản.
+- Gemini gói miễn phí giới hạn số lượt mỗi phút và mỗi ngày. Khi nhiều người dùng cùng lúc, có thể gặp thông báo "hết lượt miễn phí". Ở gói miễn phí, Google có thể dùng nội dung trò chuyện để cải thiện sản phẩm.
+- Micro không có trên Safari của iPhone. Trên iPhone người dùng gõ phím và nghe AI đọc. Muốn nói bằng micro thì dùng Chrome (Android) hoặc Chrome/Edge (máy tính).
 
 ## Việc còn lại
-- [x] Bật GitHub Pages (main / root): trang đã chạy tại https://thaihuy-html.github.io/app_English/
-- [ ] Chia sẻ artifact (nút Share trên claude.ai) nếu muốn người khác dùng.
-- [x] Làm bản web có đăng nhập (thư mục `web/`), có đủ chế độ rảnh tay, chờ 3 giây tự gửi và cách cuộn mới.
-- [ ] Tạo API key ở console.anthropic.com và nạp tiền.
-- [x] Kết nối SSH (khoá `~/.ssh/roleplay_matbao`, máy 202.92.5.66 cổng 65333, tài khoản jucjluuvhosting, hosting 1Panel + LiteSpeed). App nằm ở **`~/domains/english.ezsolar.vn`** (thư mục gốc của addon domain do 1Panel tạo, ngoài `public_html` nên không bị rewrite của solar-app). Đã tạo `config.php` (mật khẩu quản trị ngẫu nhiên, quyền 600). Trang mặc định của 1Panel đổi tên thành `index.htm.mac-dinh-1panel`. Không sửa gì của `solar-app`.
-- [x] Kiểm tra trên máy chủ (gọi thẳng IP): trang chính, đăng nhập quản trị đúng; `config.php`, `lib.php`, `data/` trả về 403; báo đúng lỗi “chưa điền API key”.
-- [ ] Thêm bản ghi DNS **ở Cloudflare** (NS của ezsolar.vn là Cloudflare): `english` loại A → `202.92.5.66`, Proxy: DNS only (xám).
-- [x] 1Panel → Tên miền: đã thêm addon domain `english.ezsolar.vn` (PHP 8.5).
-- [ ] Trong 1Panel → SSL Certificates: cấp SSL cho `english.ezsolar.vn`.
-- [x] Thêm hỗ trợ **Google Gemini** (config `provider`: `anthropic` | `gemini`, `gemini_api_key`, `gemini_model`). Giao diện web đổi chữ “Claude” thành “AI”. Máy chủ đang đặt `provider = gemini`.
-- [x] Đã thêm Gemini API key vào `config.php` trên máy chủ. Key hợp lệ.
-- [x] `gemini-2.5-flash` đã ngừng cho người dùng mới (lỗi 404), nên đổi sang **`gemini-3.5-flash`**, với model dự phòng `gemini-3.1-flash-lite` và `gemini-flash-lite-latest`. Máy chủ tự thử model dự phòng khi gặp lỗi 404, 429, 500 hoặc 503 (lúc thử, `gemini-3.8-flash` và `gemini-flash-latest` đang quá tải).
-- [x] **Đã thử trò chuyện thật trên english.ezsolar.vn:** lượt 1 AI mở lời (3 giây). Lượt 2 nói “i want one latte big size” thì AI sửa thành “I would like a large latte, please.”, giải thích bằng tiếng Việt và đánh dấu xong nhiệm vụ 1 (4 giây).
-- [ ] Nên tạo Gemini key mới để thay key đã dán trong chat (xoá key cũ ở AI Studio).
-- [ ] Đăng nhập quản trị, tạo tài khoản cho người dùng.
+- [ ] **Đổi Gemini key:** key hiện tại đã dán trong chat. Tạo key mới ở https://aistudio.google.com/apikey, xoá key cũ, dán key mới bằng lệnh ở mục "Cách vận hành".
+- [ ] **Đổi mật khẩu** đã dán trong chat lúc đầu (mật khẩu hosting/deploy), nếu chưa đổi.
+- [ ] Thử web trên điện thoại thật (Android Chrome, iPhone Safari).
+- [ ] (Tuỳ chọn) Bật trả phí Gemini nếu người dùng hay gặp lỗi "hết lượt miễn phí".
+- [ ] (Tuỳ chọn) Chia sẻ artifact claude.ai nếu muốn người có tài khoản Claude dùng bản đó.
+- [ ] Sau khi chép `D:\SSH-backup` sang nơi an toàn (USB, trình quản lý mật khẩu), xoá thư mục này khỏi ổ D.
