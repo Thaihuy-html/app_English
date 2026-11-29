@@ -292,7 +292,8 @@ function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} try { vad.t
 // Đọc câu. Trên iPhone khi micro đang mở (kiểu "audio"), Safari tắt tiếng micro nếu dùng giọng đọc của trình duyệt:
 //  - cách 1: tắt hẳn micro trong lúc đọc bằng giọng Safari, đọc xong mở lại;
 //  - cách 2 (tự chuyển nếu micro vẫn bị tắt tiếng): giọng đọc do Gemini tạo, phát qua cùng kênh âm thanh với micro.
-let ttsMode = "browser";
+// iPhone/iPad: dùng giọng Gemini ngay từ đầu khi micro đang mở (giọng Safari làm Safari tắt tiếng micro)
+let ttsMode = "browser"; // iPhone/iPad: đặt thành "server" ngay sau khi biết là iPhone (xem IS_IOS)
 async function speak(text) {
   const micOpen = micMode === "audio" && handsFree && vad.ac;
   if (!micOpen) return speakBrowser(text);
@@ -356,6 +357,7 @@ function verifyMicSoon() {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SILENCE_MS = 2000, ECHO_GRACE_MS = 400;
 const IS_IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (IS_IOS) ttsMode = "server";
 const AC = window.AudioContext || window.webkitAudioContext;
 const AUDIO_OK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && AC);
 let micMode = (IS_IOS || !SR) && AUDIO_OK ? "audio" : SR ? "sr" : "none";

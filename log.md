@@ -166,6 +166,12 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Đã kiểm tra bằng giả lập:** lượt 1 đọc bằng giọng Safari → micro mở lại vẫn bị tắt tiếng → chuyển sang giọng Gemini; lượt 2 đọc bằng giọng Gemini → micro còn sống. Gọi `tts` trên máy chủ thật: HTTP 200, 4,1 giây. **Chưa thử trên iPhone thật.**
 - Bảng chẩn đoán `#debug` có thêm `giọng=browser|server`.
 
+### 17. iPhone dùng giọng Gemini ngay từ đầu
+- Báo lỗi: "cả Chrome và Safari đều không nói được" (trên iPhone, Chrome dùng chung bộ máy WebKit với Safari).
+- Trên iPhone/iPad, khi micro đang mở, **luôn dùng giọng đọc Gemini ngay từ đầu** (`ttsMode = "server"`), không thử giọng Safari trước, để lượt đầu không bị Safari tắt tiếng micro.
+- Suýt gây lỗi tải trang (dùng `IS_IOS` trước khi khai báo). Đã sửa và kiểm tra bằng cách chạy cả file trong môi trường giả iPhone Chrome.
+- Đang chờ ảnh chụp `#debug` từ iPhone để biết chính xác chỗ hỏng.
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.
