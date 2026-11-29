@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RolePlay English – Luyện giao tiếp tiếng Anh nhập vai</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="homeBtn">🎭 <span>RolePlay English</span></div>
+    <div class="top-actions">
+      <span class="mode-badge" id="modeBadge">Chế độ demo</span>
+      <button class="btn ghost" id="settingsBtn">⚙️ Cài đặt</button>
+    </div>
+  </header>
+
+  <!-- MÀN HÌNH CHỌN TÌNH HUỐNG -->
+  <main id="homeView" class="view">
+    <section class="hero">
+      <h1>Luyện nói tiếng Anh bằng cách <em>nhập vai</em></h1>
+      <p>Chọn một tình huống, đóng vai và trò chuyện với nhân vật AI. Bạn sẽ được sửa lỗi, gợi ý câu trả lời và nhận xét cuối buổi.</p>
+    </section>
+
+    <section class="panel">
+      <h2>1. Chọn trình độ</h2>
+      <div class="levels" id="levels">
+        <button class="chip active" data-level="beginner">🌱 Cơ bản (A1–A2)</button>
+        <button class="chip" data-level="intermediate">🌿 Trung cấp (B1–B2)</button>
+        <button class="chip" data-level="advanced">🌳 Nâng cao (C1–C2)</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Chọn tình huống</h2>
+      <div class="grid" id="scenarioGrid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Hoặc tự tạo tình huống</h2>
+      <div class="custom">
+        <input id="customRole" placeholder="Nhân vật AI (vd: Chủ nhà cho thuê căn hộ)" />
+        <input id="customUser" placeholder="Vai của bạn (vd: Người đi thuê nhà)" />
+        <input id="customSetting" placeholder="Bối cảnh (vd: Xem căn hộ ở London, hỏi giá và điều kiện)" />
+        <button class="btn primary" id="customStart">Bắt đầu ▶</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MÀN HÌNH HỘI THOẠI -->
+  <main id="chatView" class="view hidden">
+    <aside class="sidebar">
+      <div class="scene-card">
+        <div class="scene-emoji" id="sceneEmoji">☕</div>
+        <h3 id="sceneTitle">Scenario</h3>
+        <p class="muted" id="sceneDesc"></p>
+        <div class="roles">
+          <div><b>AI đóng vai:</b> <span id="sceneAiRole"></span></div>
+          <div><b>Bạn đóng vai:</b> <span id="sceneUserRole"></span></div>
+        </div>
+      </div>
+      <div class="scene-card">
+        <h4>🎯 Nhiệm vụ</h4>
+        <ul id="sceneGoals" class="goals"></ul>
+      </div>
+      <div class="scene-card">
+        <h4>📚 Từ vựng hữu ích</h4>
+        <div id="sceneVocab" class="vocab"></div>
+      </div>
+      <div class="scene-card toggles">
+        <label><input type="checkbox" id="autoSpeak" checked /> Tự động đọc câu của AI</label>
+        <label><input type="checkbox" id="showVi" /> Hiện bản dịch tiếng Việt</label>
+      </div>
+      <button class="btn danger full" id="endBtn">🏁 Kết thúc & nhận xét</button>
+      <button class="btn ghost full" id="backBtn">← Chọn tình huống khác</button>
+    </aside>
+
+    <section class="chat">
+      <div class="messages" id="messages"></div>
+      <div class="suggestions" id="suggestions"></div>
+      <form class="composer" id="composer">
+        <button type="button" class="btn mic" id="micBtn" title="Nói bằng giọng">🎤</button>
+        <input id="input" autocomplete="off" placeholder="Nhập câu trả lời bằng tiếng Anh… (hoặc bấm 🎤 để nói)" />
+        <button type="button" class="btn ghost" id="hintBtn" title="Gợi ý câu trả lời">💡</button>
+        <button type="submit" class="btn primary" id="sendBtn">Gửi</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- MODAL CÀI ĐẶT -->
+  <div class="modal hidden" id="settingsModal">
+    <div class="modal-box">
+      <h2>⚙️ Cài đặt</h2>
+      <p class="muted">Nhập Anthropic API key để trò chuyện với AI thật (Claude). Key chỉ được lưu trong trình duyệt của bạn (localStorage) và gửi thẳng tới api.anthropic.com. Không có key, ứng dụng chạy ở <b>chế độ demo</b> với hội thoại mẫu.</p>
+      <label>API key
+        <input id="apiKey" type="password" placeholder="sk-ant-..." />
+      </label>
+      <label>Model
+        <select id="model">
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (khuyên dùng)</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 (nhanh, rẻ)</option>
+          <option value="claude-opus-5-5">Claude Opus 5.5 (mạnh nhất)</option>
+        </select>
+      </label>
+      <label>Giọng đọc
+        <select id="voice"></select>
+      </label>
+      <label>Tốc độ đọc: <span id="rateVal">1.0</span>
+        <input id="rate" type="range" min="0.6" max="1.4" step="0.1" value="1" />
+      </label>
+      <div class="modal-actions">
+        <button class="btn ghost" id="clearKey">Xoá key</button>
+        <button class="btn primary" id="saveSettings">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NHẬN XÉT -->
+  <div class="modal hidden" id="feedbackModal">
+    <div class="modal-box wide">
+      <h2>🏁 Nhận xét buổi luyện tập</h2>
+      <div id="feedbackBody">Đang chấm điểm…</div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="closeFeedback">Tiếp tục hội thoại</button>
+        <button class="btn primary" id="newSession">Tình huống mới</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="scenarios.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# 🎭 RolePlay English
+
+Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
+
+## Tính năng
+- 8 tình huống có sẵn: quán cà phê, sân bay, phỏng vấn xin việc, khách sạn, khám bệnh, mua sắm, hỏi đường, làm quen ở bữa tiệc. Bạn cũng có thể tự tạo tình huống.
+- 3 trình độ: Cơ bản, Trung cấp, Nâng cao.
+- Nói qua micro (nhận diện giọng nói) và nghe AI đọc câu trả lời (Chrome/Edge).
+- Sửa lỗi sau mỗi câu, có giải thích bằng tiếng Việt, gợi ý câu trả lời 💡 và bản dịch.
+- Danh sách nhiệm vụ cho từng tình huống, nhận xét và chấm điểm cuối buổi.
+- **Chế độ demo** chạy kịch bản mẫu khi chưa có API key.
+- **Chế độ AI** dùng Claude API: vào ⚙️ Cài đặt và nhập Anthropic API key. Key chỉ được lưu trong trình duyệt.
+
+## Chạy
+Mở `index.html` bằng trình duyệt, hoặc chạy:
+```
+npx serve .
+```
+(Micro cần chạy qua `localhost` hoặc `https`.)
+
+## Lưu ý về API key
+Gói Claude Pro/Max **không** bao gồm API key. API key được tạo và tính phí riêng tại https://console.anthropic.com.
