@@ -23,6 +23,7 @@ const errText = (e) => ERR[e?.code] || `Claude chưa trả lời được (${e?.
   if (sample) { st.textContent = "Đang dùng tài khoản Claude của bạn"; st.classList.remove("off"); }
   else st.textContent = "Mở trang này trong claude.ai để trò chuyện với Claude";
   if (dict) setupDictation();
+  if (!tts) voiceNote("Giọng Claude không có ở đây, trang sẽ dùng giọng đọc của trình duyệt.");
 })();
 
 // ---------- home ----------
@@ -58,7 +59,8 @@ function start(sc) {
   if (!sample) { addNote(null, { system: "Trang này cần chạy trong claude.ai để Claude đóng vai. Hãy mở link artifact trong claude.ai." }); return; }
   turn(null);
 }
-$("vocab").onclick = (e) => { if (e.target.tagName === "BUTTON") speak(e.target.textContent); };
+$("testVoice").onclick = () => speak("Hello! Can you hear me? Let's practice English together.");
+$("vocab").onclick =(e) => { if (e.target.tagName === "BUTTON") speak(e.target.textContent); };
 function renderGoals() {
   $("goals").innerHTML = state.sc.goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
 }
@@ -178,11 +180,37 @@ $("fbClose").onclick = () => ($("fbModal").hidden = true);
 $("fbNew").onclick = () => { $("fbModal").hidden = true; show("home"); };
 
 // ---------- voice out ----------
-function speak(text) {
-  if (tts) { tts.speak(text, { language: "en" }).catch(() => {}); return; }
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; speechSynthesis.speak(u); } catch {}
+let ttsBroken = false;
+function voiceNote(msg) {
+  const n = $("voiceNote"); if (!n) return;
+  n.textContent = msg; n.hidden = !msg;
 }
-function stopSpeaking() { try { tts ? tts.stop() : speechSynthesis.cancel(); } catch {} }
+function browserSpeak(text) {
+  try {
+    if (!("speechSynthesis" in window)) throw new Error("no_tts");
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    const v = speechSynthesis.getVoices().find((x) => x.lang === "en-US") || speechSynthesis.getVoices().find((x) => x.lang.startsWith("en"));
+    if (v) u.voice = v;
+    u.onerror = (e) => voiceNote(`Không phát được âm thanh (${e.error}). Kiểm tra loa và âm lượng của tab.`);
+    speechSynthesis.speak(u);
+  } catch { voiceNote("Trình duyệt này không đọc được thành tiếng. Hãy thử Chrome hoặc Edge."); }
+}
+function speak(text) {
+  if (tts && !ttsBroken) {
+    tts.speak(text, { language: "en" }).then(() => voiceNote("")).catch((e) => {
+      const code = e?.code || "error";
+      if (code === "viewer_stopped" || code === "cancelled" || code === "stopped" || code === "replaced") return;
+      if (code === "not_granted" || code === "unavailable") ttsBroken = true;
+      voiceNote(`Giọng Claude chưa dùng được (${code}), đang dùng giọng của trình duyệt.`);
+      browserSpeak(text);
+    });
+    return;
+  }
+  browserSpeak(text);
+}
+function stopSpeaking() { try { tts?.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} }
 
 // ---------- voice in ----------
 function setupDictation() {

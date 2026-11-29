@@ -181,6 +181,8 @@ input, select { font: inherit; color: var(--ink); background: var(--surface); bo
         <div class="box scene-vocab"><h3>Từ vựng · bấm để nghe</h3><div class="vocab" id="vocab"></div></div>
         <div class="box">
           <label class="toggle"><input type="checkbox" id="autoSpeak" checked /> Tự đọc câu của Claude</label>
+          <button type="button" class="btn" id="testVoice">🔊 Nghe thử giọng đọc</button>
+          <p class="note" id="voiceNote" hidden></p>
           <label class="toggle"><input type="checkbox" id="showVi" /> Hiện bản dịch tiếng Việt</label>
         </div>
         <button class="btn danger" id="endBtn">Kết thúc & chấm điểm</button>
