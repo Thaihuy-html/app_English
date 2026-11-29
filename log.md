@@ -119,7 +119,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Micro không có trên Safari của iPhone. Trên iPhone người dùng gõ phím và nghe AI đọc. Muốn nói bằng micro thì dùng Chrome (Android) hoặc Chrome/Edge (máy tính).
 
 ## Việc còn lại
-- [ ] **Đổi Gemini key:** key hiện tại đã dán trong chat. Tạo key mới ở https://aistudio.google.com/apikey, xoá key cũ, dán key mới bằng lệnh ở mục "Cách vận hành".
+- [x] Đã thay Gemini key mới trên máy chủ (key hợp lệ, trò chuyện thật được). Key mới cũng đã dán trong chat: lần sau nên dán bằng lệnh `read -s` ở mục "Cách vận hành" và xoá key cũ ở AI Studio.
 - [ ] **Đổi mật khẩu** đã dán trong chat lúc đầu (mật khẩu hosting/deploy), nếu chưa đổi.
 - [ ] Thử web trên điện thoại thật (Android Chrome, iPhone Safari).
 - [ ] (Tuỳ chọn) Bật trả phí Gemini nếu người dùng hay gặp lỗi "hết lượt miễn phí".
