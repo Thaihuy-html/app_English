@@ -129,6 +129,22 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
   - Nút micro có 4 trạng thái: 🎤 Nói → ⏹ Đang nghe / Tắt mic (đỏ) → ⏳ Chờ AI (xám) → 🎤 Chạm để nói (xanh, chỉ trên iPhone).
 - **Đã thử** bằng Chrome chạy ngầm giả làm iPhone, với micro và giọng đọc giả: câu 1, chạm, câu 2 đều được nhận và gửi; nút trở lại "Chạm để nói" sau mỗi lượt. **Chưa thử trên iPhone thật.**
 
+### 14. iPhone: nói liên tục, không cần chạm mỗi câu
+- **Vấn đề:** kiểu "Chạm để nói" ở mục 13 bất tiện. Nguyên nhân gốc: tính năng nhận giọng nói của Safari bắt chạm mỗi lần bật.
+- **Cách mới trên iPhone/iPad:** micro kiểu ghi âm thường (`getUserMedia`), **chạm 🎤 một lần cho cả buổi**:
+  - Micro giữ mở suốt buổi. App đo âm lượng để biết lúc **bắt đầu nói** (vượt ngưỡng 150 ms, có giữ 0,4 giây trước đó để không mất âm đầu) và **ngừng nói** (im 2 giây). Ngưỡng tự điều chỉnh theo tiếng ồn nền. Tiếng động ngắn dưới 0,4 giây bị bỏ qua. Mỗi câu tối đa 40 giây.
+  - Lúc AI đang trả lời và đọc, app bỏ qua mọi tiếng thu được. Micro có bật khử tiếng vọng, giảm ồn, tự cân âm lượng.
+  - Câu nói được đóng gói thành **WAV 16 kHz một kênh** (khoảng 32 KB/giây), gửi lên máy chủ. **Gemini vừa nghe, vừa chép lại câu (`heard`, giữ nguyên lỗi), vừa sửa và trả lời trong 1 lần gọi.** Không nghe rõ thì báo "Mình chưa nghe rõ, bạn nói lại nhé."
+  - Bong bóng của người dùng hiện "🎤 …" trước, rồi thay bằng câu AI nghe được.
+- **Máy tính, Android:** giữ cách cũ (nhận giọng nói của trình duyệt, chữ hiện ngay khi nói). Kiểu "Chạm để nói" chỉ còn là dự phòng.
+- **Máy chủ:** `api.php` nhận thêm `audio` (base64 WAV, tối đa khoảng 45 giây), chỉ khi dùng Gemini. `lib.php` gửi audio qua `inlineData`.
+- **Đã kiểm tra:**
+  - Đưa 2 câu đọc bằng giọng Windows (cách nhau 3 giây im lặng) vào bộ nhận biết: tách đúng 2 câu (4,0 giây và 3,1 giây).
+  - Gemini chép lại 2 file WAV do app tạo: "I want one latte, big size." và "to go please". Đúng.
+  - Gửi ghi âm qua máy chủ thật: nghe đúng, sửa đúng, 2,9 giây, khoảng 520 token (gõ phím khoảng 350 token).
+  - Giao diện giả iPhone không lỗi JavaScript.
+- **Chưa thử trên iPhone thật.** Cần xem giọng đọc của AI có bị nhỏ hoặc phát ra loa thoại khi micro đang mở không (iPhone đôi khi làm vậy).
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

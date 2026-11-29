@@ -221,7 +221,10 @@ function call_gemini($system, $messages, $max_tokens, $need = null) {
     ))));
     $contents = [];
     foreach ($messages as $m) {
-        $contents[] = ['role' => $m['role'] === 'assistant' ? 'model' : 'user', 'parts' => [['text' => $m['content']]]];
+        $parts = is_array($m['content'])   // câu nói dạng ghi âm
+            ? [['inlineData' => ['mimeType' => 'audio/wav', 'data' => $m['content']['audio']]], ['text' => $m['content']['text']]]
+            : [['text' => $m['content']]];
+        $contents[] = ['role' => $m['role'] === 'assistant' ? 'model' : 'user', 'parts' => $parts];
     }
     $makeBody = function ($thinking) use ($system, $contents, $max_tokens) {
         $gen = ['maxOutputTokens' => max(2048, $max_tokens * 3), 'responseMimeType' => 'application/json'];

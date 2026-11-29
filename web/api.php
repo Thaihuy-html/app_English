@@ -112,10 +112,21 @@ case 'POST chat':
         array_unshift($messages, ['role' => 'user', 'content' => '[Start the role-play now. Greet the learner in character and open the conversation.]']);
     }
     if (end($messages)['role'] !== 'user') fail(400, 'Lượt cuối phải là câu của người học.');
+
+    // Câu nói dạng ghi âm (WAV, base64): AI vừa nghe, vừa chép lại ("heard"), vừa trả lời trong 1 lần gọi.
+    $audio = body()['audio'] ?? null;
+    $heardRule = $heardField = '';
+    if ($audio !== null) {
+        if (!is_string($audio) || $audio === '' || strlen($audio) > 6000000 || !preg_match('/^[A-Za-z0-9+\/=]+$/', $audio)) fail(400, 'Đoạn ghi âm không hợp lệ hoặc quá dài (tối đa khoảng 45 giây).');
+        if ((cfg('provider') ?: 'anthropic') !== 'gemini') fail(400, 'Nói bằng ghi âm cần AI Gemini. Hãy gõ câu trả lời.');
+        $messages[count($messages) - 1]['content'] = ['audio' => $audio, 'text' => '(learner speaking, audio attached)'];
+        $heardRule = "\nThe learner's last message is AUDIO: write exactly what they said in \"heard\" (verbatim, keep their mistakes, do not correct it there). If there is no clear speech (silence, noise, not English), set heard to \"\" and reply briefly asking them to say it again.";
+        $heardField = '"heard":"verbatim transcript",';
+    }
     $goals = [];
     foreach ($sc['goals'] as $i => $g) $goals[] = "$i: $g";
     // Lời nhắc ngắn gọn để tiết kiệm token; chỉ dịch tiếng Việt khi người dùng bật "Hiện bản dịch".
-    $viField = $wantVi ? '"reply_vi":"Vietnamese translation",' : '';
+    $viField = $heardField . ($wantVi ? '"reply_vi":"Vietnamese translation",' : '');
     $system = "English role-play partner for Vietnamese learners.
 Scene: {$sc['setting']}
 You: {$sc['aiRole']}. Learner: {$sc['userRole']}. Level: $level
@@ -123,7 +134,7 @@ Goals (index: goal): " . implode('; ', $goals) . "
 Stay in character; 1-2 short sentences, usually ending with a question; steer toward the goals; stay on this scene. Judge only the learner's last message (grammar, word choice, naturalness).
 Output ONLY JSON:
 {\"reply\":\"English\",$viField\"correction\":null|{\"ok\":true,\"explanation_vi\":\"short Vietnamese praise\"}|{\"ok\":false,\"corrected\":\"better sentence\",\"explanation_vi\":\"short Vietnamese reason\"},\"suggestions\":[\"2 short possible learner replies\"],\"goals_done\":[indexes done so far]}
-correction=null if the learner has not spoken yet.";
+correction=null if the learner has not spoken yet.$heardRule";
     $text = call_ai($system, $messages, 600, 'reply');
     $used = usage_add($u['username']);
     respond(['text' => $text, 'used_today' => $used, 'daily_limit' => $u['daily_limit'], 'tokens' => $GLOBALS['ai_tokens'] ?? null]);
