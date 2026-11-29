@@ -156,6 +156,16 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
   - **Bảng chẩn đoán:** mở `https://english.ezsolar.vn/#debug` để thấy trạng thái micro (mode, ac, track, khung, rms, nói, sửa, lỗi).
 - **Đã kiểm tra bằng giả lập:** câu 1 được gửi → giả iPhone ngắt (AudioContext interrupted, micro tắt tiếng, khung toàn 0) → phát hiện micro chết → tự sửa (AudioContext chạy lại, mở lại micro 1 lần) → câu 2 được gửi. **Chưa thử trên iPhone thật.**
 
+### 16. Nguyên nhân thật trên iPhone: giọng đọc Safari làm Safari tắt tiếng micro
+- **Bằng chứng:** ảnh chụp iPhone (Safari, không tai nghe) cho thấy câu 1 được nghe đúng ("Hello, nice to meet you too."). Sau khi AI đọc câu trả lời, **biểu tượng micro trên thanh địa chỉ Safari có gạch chéo**, tức Safari đã tắt tiếng micro. Mở lại micro từ trang không gỡ được.
+- **Sửa (hai lớp, tự chọn):**
+  1. Trên iPhone khi micro đang mở: **tắt hẳn micro trong lúc đọc** bằng giọng Safari (`releaseMic`), đọc xong mở lại micro.
+  2. 1,5 giây sau khi mở lại, nếu micro vẫn bị tắt tiếng (`verifyMicSoon`): **chuyển sang giọng đọc do Gemini tạo** cho các lượt sau (`ttsMode = "server"`). Âm thanh phát qua cùng AudioContext với micro, giống ứng dụng gọi điện, nên Safari không tắt tiếng micro. Lượt đang hỏng sẽ hiện "Chạm để nói" để mở lại micro bằng một cú chạm.
+- **Máy chủ:** thêm `POST api.php?action=tts`, gọi `gemini-2.5-flash-preview-tts` (dự phòng `gemini-3.1-flash-tts-preview`), giọng "Kore", trả về PCM 24 kHz. Đo: khoảng 4,1 giây cho 3 giây âm thanh, khoảng 100–200 token âm thanh mỗi câu. Đổi model/giọng bằng `gemini_tts_model`, `gemini_tts_voice` trong `config.php`.
+- Khi bấm 🔊 trong lúc micro đang nghe, app tạm bỏ qua tiếng thu được để không thu lại giọng đọc.
+- **Đã kiểm tra bằng giả lập:** lượt 1 đọc bằng giọng Safari → micro mở lại vẫn bị tắt tiếng → chuyển sang giọng Gemini; lượt 2 đọc bằng giọng Gemini → micro còn sống. Gọi `tts` trên máy chủ thật: HTTP 200, 4,1 giây. **Chưa thử trên iPhone thật.**
+- Bảng chẩn đoán `#debug` có thêm `giọng=browser|server`.
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

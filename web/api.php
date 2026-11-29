@@ -158,6 +158,27 @@ Respond with ONLY JSON:
     $used = usage_add($u['username']);
     respond(['text' => $text, 'used_today' => $used, 'daily_limit' => $u['daily_limit']]);
 
+// Giọng đọc do Gemini tạo (dùng trên iPhone: Safari tắt tiếng micro khi dùng giọng đọc có sẵn của trình duyệt)
+case 'POST tts':
+    require_user();
+    $text = str_in(body()['text'] ?? '', 500);
+    if ($text === '') fail(400, 'Thiếu nội dung cần đọc.');
+    if ((cfg('provider') ?: 'anthropic') !== 'gemini') fail(400, 'Giọng đọc máy chủ cần Gemini.');
+    $key = (string)cfg('gemini_api_key');
+    foreach ([cfg('gemini_tts_model') ?: 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview'] as $model) {
+        $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent');
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 20,
+            CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-goog-api-key: ' . $key],
+            CURLOPT_POSTFIELDS => json_encode([
+                'contents' => [['parts' => [['text' => "Say in a friendly, natural American English voice: $text"]]]],
+                'generationConfig' => ['responseModalities' => ['AUDIO'], 'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => cfg('gemini_tts_voice') ?: 'Kore']]]],
+            ], JSON_UNESCAPED_UNICODE)]);
+        $res = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+        $part = $code === 200 ? (json_decode($res, true)['candidates'][0]['content']['parts'][0]['inlineData'] ?? null) : null;
+        if ($part && !empty($part['data'])) respond(['mime' => $part['mimeType'] ?? 'audio/L16;rate=24000', 'data' => $part['data']]);
+    }
+    fail(502, 'Không tạo được giọng đọc.');
+
 // ---------- Quản trị ----------
 case 'GET users':
     require_admin();

@@ -268,7 +268,8 @@ $("voice").onchange = () => ls.set("voice", $("voice").value);
 $("rate").onchange = () => ls.set("rate", $("rate").value);
 $("testVoice").onclick = () => speak("Hello! Can you hear me? Let's practice English together.");
 
-function speak(text) {
+// Giọng đọc có sẵn của trình duyệt
+function speakBrowser(text) {
   return new Promise((resolve) => {
     if (!("speechSynthesis" in window)) return resolve();
     speechSynthesis.cancel();
@@ -286,7 +287,64 @@ function speak(text) {
     speechSynthesis.speak(u);
   });
 }
-function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} }
+function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} try { vad.ttsSrc && vad.ttsSrc.stop(); } catch {} }
+
+// Đọc câu. Trên iPhone khi micro đang mở (kiểu "audio"), Safari tắt tiếng micro nếu dùng giọng đọc của trình duyệt:
+//  - cách 1: tắt hẳn micro trong lúc đọc bằng giọng Safari, đọc xong mở lại;
+//  - cách 2 (tự chuyển nếu micro vẫn bị tắt tiếng): giọng đọc do Gemini tạo, phát qua cùng kênh âm thanh với micro.
+let ttsMode = "browser";
+async function speak(text) {
+  const micOpen = micMode === "audio" && handsFree && vad.ac;
+  if (!micOpen) return speakBrowser(text);
+  const wasMuted = muted;
+  if (!wasMuted) { muted = true; resetSpeech(); updateMicUi(); }   // bấm 🔊 khi đang nghe: không thu lại tiếng đọc
+  try {
+    if (ttsMode === "server") {
+      try { await speakServer(text); return; } catch (e) { vad.lastErr = "tts:" + (e.message || e); }
+    }
+    releaseMic();
+    await speakBrowser(text);
+  } finally {
+    if (!wasMuted) { setTimeout(() => { muted = false; resetSpeech(); updateMicUi(); rebuildMic().then(verifyMicSoon); }, ECHO_GRACE_MS); }
+  }
+}
+async function speakServer(text) {
+  const r = await api("tts", { text: String(text).slice(0, 500) });
+  const bin = atob(r.data); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  let buf;
+  if (/wav/i.test(r.mime)) buf = await new Promise((ok, no) => vad.ac.decodeAudioData(bytes.buffer, ok, no));
+  else {
+    const rate = Number((String(r.mime).match(/rate=(\d+)/) || [])[1] || 24000), n = bytes.length >> 1, dv = new DataView(bytes.buffer);
+    buf = vad.ac.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
+  }
+  if (vad.ac.state !== "running") { try { await vad.ac.resume(); } catch {} }
+  await new Promise((done) => {
+    const src = vad.ac.createBufferSource(); vad.ttsSrc = src;
+    src.buffer = buf; src.playbackRate.value = Number($("rate").value) || 1;
+    src.connect(vad.ac.destination);
+    const guard = setTimeout(done, (buf.duration / src.playbackRate.value) * 1000 + 1500);
+    src.onended = () => { clearTimeout(guard); vad.ttsSrc = null; done(); };
+    src.start();
+  });
+}
+// Tắt hẳn micro (giữ bộ xử lý âm thanh) để Safari không tắt tiếng micro khi phát giọng đọc
+function releaseMic() {
+  try { vad.src && vad.src.disconnect(); } catch {}
+  try { vad.stream && vad.stream.getTracks().forEach((t) => t.stop()); } catch {}
+  vad.src = null; vad.stream = null;
+}
+// 1,5 giây sau khi mở lại micro: nếu micro vẫn bị tắt tiếng thì chuyển sang giọng đọc của Gemini cho các lượt sau
+function verifyMicSoon() {
+  setTimeout(() => {
+    if (!(handsFree && micMode === "audio" && vad.ac) || muted) return;
+    if (audioDead()) {
+      if (ttsMode !== "server") { ttsMode = "server"; vad.lastErr = "đổi sang giọng Gemini"; }
+      rebuildMic();
+    }
+  }, 1500);
+}
 
 // ---------- Micro: hội thoại rảnh tay ----------
 // Bấm 🎤 một lần cho cả buổi. Trong lúc AI trả lời và đọc, micro bỏ qua mọi tiếng (không thu lại tiếng loa).
@@ -489,7 +547,7 @@ function mute() { muted = true; needTap = false; clearDraft(); stopRec(); if (mi
 function unmute() {
   setTimeout(() => {
     muted = false; clearDraft();
-    if (handsFree && micMode === "audio") { resetSpeech(); vad.fails = 0; needTap = false; updateMicUi(); rebuildMic(); return; } // micro vẫn mở, nghe tiếp
+    if (handsFree && micMode === "audio") { resetSpeech(); vad.fails = 0; needTap = false; updateMicUi(); rebuildMic().then(verifyMicSoon); return; } // mở lại micro, nghe tiếp
     if (handsFree && tapMode) { needTap = true; updateMicUi(); return; }          // chờ người dùng chạm
     updateMicUi(); startRec();
   }, handsFree ? ECHO_GRACE_MS : 0);
@@ -547,7 +605,7 @@ if (/debug/.test(location.hash)) {
     d.textContent = `mode=${micMode} ios=${IS_IOS} handsFree=${handsFree} muted=${muted} busy=${state.busy} needTap=${needTap}
 ac=${vad.ac ? vad.ac.state : "-"} track=${tr ? tr.readyState + (tr.muted ? "/MUTED" : "/on") : "-"} khung=${vad.lastFrame ? Date.now() - vad.lastFrame : "-"}ms
 rms=${vad.lastRms.toFixed(4)} nền=${vad.floor.toFixed(4)} nói=${vad.speaking} zero=${Math.round(vad.zeroMs)}ms
-sửa=${vad.fixes} lỗi=${vad.fails} ${vad.lastErr} tts=${window.speechSynthesis && speechSynthesis.speaking}`;
+giọng=${ttsMode} sửa=${vad.fixes} lỗi=${vad.fails} ${vad.lastErr} tts=${window.speechSynthesis && speechSynthesis.speaking}`;
   }, 300);
 }
 
