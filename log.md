@@ -71,6 +71,16 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Khung “Nhận xét buổi luyện tập” hiện đè lên form đăng nhập:** CSS `.modal { display: grid }` ghi đè thuộc tính `hidden`. Bản trong claude.ai không bị vì khung trang có sẵn quy tắc này. Đã thêm `[hidden] { display: none !important; }` vào `assets/app.css`.
 - Thêm số phiên bản vào đường dẫn CSS/JS (`?v=...`) để Cloudflare và trình duyệt không dùng bản cũ sau mỗi lần cập nhật. **Mỗi lần sửa CSS/JS phải đổi số này trong `index.html` và `admin.html`.**
 
+### 8. Thiết kế lại giao diện web (english.ezsolar.vn)
+- **Ý tưởng:** mỗi tình huống là một “cảnh diễn”. Lời sửa lỗi trình bày như **nét bút đỏ của giáo viên** (nhãn chữ viết tay “Nên nói”, câu đúng gạch chân lượn sóng đỏ). Câu đúng thì có nhãn xanh “Chuẩn rồi!”.
+- **Màu và chữ:** nền xám xanh nhạt, chữ đậm màu mực, màu nhấn xanh cobalt, đỏ bút sửa bài, xanh lá cho nhiệm vụ xong. Có đủ giao diện sáng và tối theo máy. Font: Bricolage Grotesque (tiêu đề), Inter (nội dung), Caveat (nhãn bút đỏ).
+- **Điện thoại (<700px):** hội thoại toàn màn hình, ẩn thanh trên cùng. Nút 🎤 tròn to dưới ngón cái, nút gửi ↑, gợi ý cuộn ngang. Vòng tiến độ nhiệm vụ trên đầu, bấm vào mở **bảng trượt từ dưới lên** (nhiệm vụ, từ vựng, giọng nói). Nhận xét cuối buổi cũng trượt lên từ đáy. Ô nhập cỡ chữ 16px để iPhone không tự phóng to. Có tính vùng an toàn (tai thỏ, thanh home). Khi đã đăng nhập chỉ giữ logo trên thanh trên cùng.
+- **Máy tính bảng (700–1023px):** lưới 3 cột, hội thoại rộng, bảng nhiệm vụ trượt lên.
+- **Máy tính (≥1024px):** lưới 4 cột, cột nhiệm vụ cố định bên phải.
+- Trang chủ có 3 bước Nói → Được sửa → Chấm điểm, chọn trình độ dạng nút gạt, thẻ tình huống ghi rõ vai AI và vai bạn. Trang đăng nhập có phần giới thiệu.
+- Nút micro hiện trạng thái: 🎤 Nói, ⏹ Tắt mic (đỏ, nhấp nháy), ⏳ Chờ AI (xám).
+- **Đã kiểm tra bằng ảnh chụp Chrome chạy ngầm** (dữ liệu giả, không gọi máy chủ) ở 390px, 820px và 1366px, cả sáng lẫn tối: đăng nhập, trang chủ, hội thoại, bảng trượt, nhận xét.
+
 ## Ghi chú quan trọng
 - Không có cách hợp lệ để dùng tài khoản Claude Pro trên trang ngoài claude.ai, ví dụ GitHub Pages. Lấy token đăng nhập dán vào trang là vi phạm điều khoản và làm lộ tài khoản.
 - Người khác dùng bản trong claude.ai: artifact phải được chia sẻ (Share), họ đăng nhập claude.ai và lượt dùng tính vào tài khoản của họ. Người ngoài tổ chức của chủ artifact **không có micro và giọng Claude**, chỉ gõ phím và nghe giọng trình duyệt.

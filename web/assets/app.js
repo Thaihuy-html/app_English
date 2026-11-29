@@ -28,7 +28,25 @@ function parseJson(text) {
 // ---------- Đăng nhập ----------
 function show(view) {
   for (const v of ["loginView", "homeView", "chatView"]) $(v).hidden = v !== view;
+  document.body.classList.toggle("in-chat", view === "chatView");
+  closePanel();
+  if (view !== "chatView") window.scrollTo(0, 0);
 }
+
+// ---------- Bảng nhiệm vụ / từ vựng / cài đặt (trượt lên trên điện thoại & máy tính bảng) ----------
+const isSheet = () => matchMedia("(max-width: 1023px)").matches;
+function openPanel() {
+  if (!isSheet()) return;
+  $("rail").classList.add("open"); $("railBackdrop").hidden = false;
+  $("panelBtn").setAttribute("aria-expanded", "true");
+}
+function closePanel() {
+  $("rail").classList.remove("open"); $("railBackdrop").hidden = true;
+  $("panelBtn").setAttribute("aria-expanded", "false");
+}
+$("panelBtn").onclick = () => ($("rail").classList.contains("open") ? closePanel() : openPanel());
+$("railClose").onclick = $("railBackdrop").onclick = closePanel;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePanel(); $("fbModal").hidden = true; } });
 function showLogin() {
   stopMic(); stopSpeaking();
   state.user = null; $("userBar").hidden = true; show("loginView");
@@ -44,7 +62,7 @@ function setUser(u) {
 function updateQuota(used, limit) {
   if (!state.user) return;
   state.user.used_today = used; state.user.daily_limit = limit;
-  $("quota").textContent = `Hôm nay: ${used}/${limit} lượt`;
+  $("quota").innerHTML = `<span class="q-l">Hôm nay: </span>${Number(used)}/${Number(limit)} lượt`;
 }
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -61,13 +79,17 @@ $("logoutBtn").onclick = async () => { try { await api("logout", {}); } catch {}
 // ---------- Trang chọn tình huống ----------
 function renderHome() {
   $("scenarioGrid").innerHTML = SCENARIOS.map((s, i) => `
-    <button class="card" data-i="${i}"><span class="ic">${s.emoji}</span><h3>${esc(s.title)}</h3>
-    <p>${esc(s.desc)}</p><span class="meta">${esc(s.aiRole)}</span></button>`).join("");
+    <button class="scene" data-i="${i}">
+      <span class="scene-tile" aria-hidden="true">${s.emoji}</span>
+      <h3>${esc(s.title)}</h3>
+      <p>${esc(s.desc)}</p>
+      <span class="cast"><span>AI: ${esc(s.aiRole)}</span><span>Bạn: ${esc(s.userRole)}</span></span>
+    </button>`).join("");
 }
-$("scenarioGrid").onclick = (e) => { const c = e.target.closest(".card"); if (c) start(SCENARIOS[c.dataset.i]); };
+$("scenarioGrid").onclick = (e) => { const c = e.target.closest(".scene"); if (c) start(SCENARIOS[c.dataset.i]); };
 $("levels").onclick = (e) => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  document.querySelectorAll("#levels .chip").forEach((c) => c.setAttribute("aria-pressed", c === b));
+  const b = e.target.closest(".seg-btn"); if (!b) return;
+  document.querySelectorAll("#levels .seg-btn").forEach((c) => c.setAttribute("aria-pressed", c === b));
   state.level = b.dataset.level; ls.set("level", state.level);
 };
 $("customForm").onsubmit = (e) => {
@@ -93,7 +115,11 @@ function start(sc) {
 }
 $("vocab").onclick = (e) => { if (e.target.tagName === "BUTTON") speak(e.target.textContent); };
 function renderGoals() {
-  $("goals").innerHTML = state.sc.goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
+  const goals = state.sc.goals;
+  $("goals").innerHTML = goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
+  const done = goals.filter((_, i) => state.goalsDone.has(i)).length;
+  $("goalProg").textContent = `${done}/${goals.length}`;
+  $("progRing").style.strokeDashoffset = String(94.25 * (1 - (goals.length ? done / goals.length : 0)));
 }
 
 // Chỉ cuộn khi nội dung mới tràn khỏi khung. Khi đó nhảy một lần để câu bạn vừa nói nằm ở đầu khung.
@@ -125,9 +151,9 @@ function addMsg(who, text, vi) {
 function addNote(parent, c) {
   if (!c) return;
   const n = document.createElement("div");
-  if (c.system) { n.className = "note"; n.innerHTML = `<b>Lưu ý</b>${esc(c.system)}`; }
-  else if (c.ok) { n.className = "note good"; n.innerHTML = `<b>✅ Tốt lắm!</b>${esc(c.explanation_vi)}`; }
-  else { n.className = "note"; n.innerHTML = `<b>✏️ Nên nói: “${esc(c.corrected)}”</b>${esc(c.explanation_vi)}`; }
+  if (c.system) { n.className = "note sys"; n.textContent = c.system; }
+  else if (c.ok) { n.className = "note good"; n.innerHTML = `<span class="pen-label">Chuẩn rồi!</span> ${esc(c.explanation_vi)}`; }
+  else { n.className = "note fix"; n.innerHTML = `<span class="pen-label">Nên nói</span><span class="better">${esc(c.corrected)}</span><span class="why">${esc(c.explanation_vi)}</span>`; }
   if (parent) parent.appendChild(n); else post(n);
   reveal(parent || n);
 }
@@ -259,9 +285,13 @@ function clearDraft() { draft = ""; partial = ""; clearTimeout(silenceTimer); }
 function updateMicUi() {
   const btn = $("micBtn");
   btn.classList.toggle("on", handsFree);
-  btn.textContent = handsFree ? "⏹ Tắt mic" : "🎤";
-  $("input").placeholder = !handsFree ? "Trả lời bằng tiếng Anh… (bấm 🎤 để nói)"
-    : muted ? "Chờ AI nói xong…" : "Mời bạn nói… (ngừng 3 giây là tự gửi)";
+  btn.classList.toggle("waiting", handsFree && muted);
+  btn.innerHTML = handsFree
+    ? `<span class="ic" aria-hidden="true">${muted ? "⏳" : "⏹"}</span><span class="lbl">${muted ? "Chờ AI" : "Tắt mic"}</span>`
+    : `<span class="ic" aria-hidden="true">🎤</span><span class="lbl">Nói</span>`;
+  btn.setAttribute("aria-label", handsFree ? "Tắt micro" : "Bật micro để nói");
+  $("input").placeholder = !handsFree ? "Nhập câu tiếng Anh…"
+    : muted ? "Chờ AI nói xong…" : "Mời bạn nói…";
 }
 function startRec() {
   if (!SR || !handsFree || muted || recOn) return;
@@ -318,7 +348,7 @@ $("micBtn").onclick = () => {
 // ---------- Khởi động ----------
 (async () => {
   state.level = ls.get("level", "beginner");
-  document.querySelectorAll("#levels .chip").forEach((c) => c.setAttribute("aria-pressed", c.dataset.level === state.level));
+  document.querySelectorAll("#levels .seg-btn").forEach((c) => c.setAttribute("aria-pressed", c.dataset.level === state.level));
   $("showVi").checked = ls.get("showVi", false);
   $("autoSpeak").checked = ls.get("autoSpeak", true);
   $("rate").value = ls.get("rate", "1");
