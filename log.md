@@ -172,6 +172,14 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Suýt gây lỗi tải trang (dùng `IS_IOS` trước khi khai báo). Đã sửa và kiểm tra bằng cách chạy cả file trong môi trường giả iPhone Chrome.
 - Đang chờ ảnh chụp `#debug` từ iPhone để biết chính xác chỗ hỏng.
 
+### 18. iPhone: câu 2 đã chạy; sửa "không nghe giọng AI" và "xử lý chậm"
+- **Kết quả từ iPhone:** câu thứ 2 đã nói được (lỗi Safari tắt tiếng micro đã hết), nhưng xử lý rất chậm và không nghe giọng AI.
+- **Không nghe giọng AI:** giọng Gemini trước đây phát qua AudioContext. Trên iPhone, kiểu phát này bị nút gạt im lặng (Ring/Silent) chặn, hoặc bị đẩy ra loa thoại. Đã đổi sang phát bằng **thẻ `<audio>` thường** (không bị nút gạt chặn, ra loa ngoài), mở khoá trong cú chạm 🎤 đầu tiên. Nếu thẻ `<audio>` bị chặn thì phát qua AudioContext như cũ. Máy chủ luôn trả về WAV (tự thêm đầu WAV nếu Gemini trả PCM).
+- **Chậm:** một lượt gồm chờ im 2 giây, gửi ghi âm, AI trả lời khoảng 3 giây, tạo giọng 4–6 giây.
+  - Đổi model giọng sang `gemini-3.8-flash-lite-tts`, bỏ lời dặn "Say in…": đo 2,3–3,0 giây (trước 3,7–5,8 giây).
+  - Tách câu trả lời thành câu đầu và phần còn lại, **tạo giọng song song**; câu đầu phát ngay khi xong (khoảng 2–3 giây), phần sau được tạo trong lúc đang đọc.
+- **Đã kiểm tra:** `tts` trên máy chủ thật trả WAV 24 kHz trong 3,1–3,6 giây. Giả lập iPhone: đọc bằng giọng Gemini qua `<audio>`, micro vẫn nghe tiếp. **Chưa thử trên iPhone thật.**
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

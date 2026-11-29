@@ -165,17 +165,27 @@ case 'POST tts':
     if ($text === '') fail(400, 'Thiếu nội dung cần đọc.');
     if ((cfg('provider') ?: 'anthropic') !== 'gemini') fail(400, 'Giọng đọc máy chủ cần Gemini.');
     $key = (string)cfg('gemini_api_key');
-    foreach ([cfg('gemini_tts_model') ?: 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview'] as $model) {
+    // Model nhanh nhất đo được: gemini-3.8-flash-lite-tts (khoảng 2,3–3 giây), gửi thẳng câu cần đọc
+    $models = array_values(array_unique([cfg('gemini_tts_model') ?: 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview']));
+    foreach ($models as $model) {
         $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent');
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 20,
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15,
             CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-goog-api-key: ' . $key],
             CURLOPT_POSTFIELDS => json_encode([
-                'contents' => [['parts' => [['text' => "Say in a friendly, natural American English voice: $text"]]]],
+                'contents' => [['parts' => [['text' => $text]]]],
                 'generationConfig' => ['responseModalities' => ['AUDIO'], 'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => cfg('gemini_tts_voice') ?: 'Kore']]]],
             ], JSON_UNESCAPED_UNICODE)]);
         $res = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
         $part = $code === 200 ? (json_decode($res, true)['candidates'][0]['content']['parts'][0]['inlineData'] ?? null) : null;
-        if ($part && !empty($part['data'])) respond(['mime' => $part['mimeType'] ?? 'audio/L16;rate=24000', 'data' => $part['data']]);
+        if (!$part || empty($part['data'])) continue;
+        $mime = $part['mimeType'] ?? 'audio/L16;rate=24000';
+        $bin = base64_decode($part['data']);
+        // Luôn trả về WAV để iPhone phát bằng trình phát âm thanh thường (không bị nút gạt im lặng chặn)
+        if (stripos($mime, 'wav') === false) {
+            $rate = preg_match('/rate=(\d+)/', $mime, $mm) ? (int)$mm[1] : 24000;
+            $bin = 'RIFF' . pack('V', 36 + strlen($bin)) . 'WAVEfmt ' . pack('VvvVVvv', 16, 1, 1, $rate, $rate * 2, 2, 16) . 'data' . pack('V', strlen($bin)) . $bin;
+        }
+        respond(['mime' => 'audio/wav', 'data' => base64_encode($bin)]);
     }
     fail(502, 'Không tạo được giọng đọc.');
 

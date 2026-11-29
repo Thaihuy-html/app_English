@@ -287,7 +287,7 @@ function speakBrowser(text) {
     speechSynthesis.speak(u);
   });
 }
-function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} try { vad.ttsSrc && vad.ttsSrc.stop(); } catch {} }
+function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} try { vad.ttsSrc && vad.ttsSrc.stop(); } catch {} try { ttsAudio.pause(); } catch {} }
 
 // Đọc câu. Trên iPhone khi micro đang mở (kiểu "audio"), Safari tắt tiếng micro nếu dùng giọng đọc của trình duyệt:
 //  - cách 1: tắt hẳn micro trong lúc đọc bằng giọng Safari, đọc xong mở lại;
@@ -309,17 +309,35 @@ async function speak(text) {
     if (!wasMuted) { setTimeout(() => { muted = false; resetSpeech(); updateMicUi(); rebuildMic().then(verifyMicSoon); }, ECHO_GRACE_MS); }
   }
 }
-async function speakServer(text) {
-  const r = await api("tts", { text: String(text).slice(0, 500) });
-  const bin = atob(r.data); const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  let buf;
-  if (/wav/i.test(r.mime)) buf = await new Promise((ok, no) => vad.ac.decodeAudioData(bytes.buffer, ok, no));
-  else {
-    const rate = Number((String(r.mime).match(/rate=(\d+)/) || [])[1] || 24000), n = bytes.length >> 1, dv = new DataView(bytes.buffer);
-    buf = vad.ac.createBuffer(1, n, rate); const ch = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
-  }
+// Trình phát âm thanh thường (không bị nút gạt im lặng của iPhone chặn, phát ra loa ngoài).
+// iPhone chỉ cho phát sau một lần chạm: mở khoá bằng một đoạn im lặng ngay trong cú chạm 🎤.
+const ttsAudio = new Audio();
+ttsAudio.setAttribute("playsinline", "");
+ttsAudio.preload = "auto";
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+function unlockAudio() {
+  try { ttsAudio.src = SILENT_WAV; const p = ttsAudio.play(); if (p) p.catch(() => {}); } catch {}
+}
+function b64ToBytes(b64) { const bin = atob(b64); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+async function fetchTts(text) { const r = await api("tts", { text: String(text).slice(0, 500) }); return b64ToBytes(r.data); }
+function playWavElement(bytes) {
+  return new Promise((done, fail) => {
+    const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+    let guard = null;
+    const finish = (ok, err) => { clearTimeout(guard); ttsAudio.onended = ttsAudio.onerror = null; URL.revokeObjectURL(url); ok ? done() : fail(err); };
+    ttsAudio.onended = () => finish(true);
+    ttsAudio.onerror = () => finish(false, new Error("audio-error"));
+    ttsAudio.src = url;
+    ttsAudio.playbackRate = Number($("rate").value) || 1;
+    const sec = Math.max(1, (bytes.length - 44) / 48000);              // WAV 24 kHz 16-bit
+    guard = setTimeout(() => finish(true), (sec / ttsAudio.playbackRate) * 1000 + 2500);
+    const p = ttsAudio.play();
+    if (p) p.catch((e) => finish(false, e));
+  });
+}
+// Dự phòng: phát qua bộ xử lý âm thanh của trang (cùng kênh với micro)
+async function playWavContext(bytes) {
+  const buf = await new Promise((ok, no) => vad.ac.decodeAudioData(bytes.buffer.slice(0), ok, no));
   if (vad.ac.state !== "running") { try { await vad.ac.resume(); } catch {} }
   await new Promise((done) => {
     const src = vad.ac.createBufferSource(); vad.ttsSrc = src;
@@ -329,6 +347,19 @@ async function speakServer(text) {
     src.onended = () => { clearTimeout(guard); vad.ttsSrc = null; done(); };
     src.start();
   });
+}
+async function playWav(bytes) {
+  try { await playWavElement(bytes); }
+  catch (e) { vad.lastErr = "audio:" + (e && e.name || e); if (vad.ac) await playWavContext(bytes); }
+}
+// Tách câu trả lời: câu đầu và phần còn lại tạo giọng song song, câu đầu phát ngay khi xong
+async function speakServer(text) {
+  const parts = String(text).match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [String(text)];
+  const first = parts[0].trim(), rest = parts.slice(1).join(" ").trim();
+  const p1 = fetchTts(first), p2 = rest ? fetchTts(rest) : null;
+  if (p2) p2.catch(() => {});
+  await playWav(await p1);
+  if (p2) await playWav(await p2);
 }
 // Tắt hẳn micro (giữ bộ xử lý âm thanh) để Safari không tắt tiếng micro khi phát giọng đọc
 function releaseMic() {
@@ -575,6 +606,7 @@ $("micBtn").onclick = () => {
     if (handsFree && needTap) { needTap = false; vad.fails = 0; rebuildMic(); updateMicUi(); return; } // chạm để mở lại micro
     if (handsFree) { stopMic(); return; }
     stopSpeaking();
+    unlockAudio(); // mở khoá trình phát âm thanh trong cú chạm (iPhone)
     handsFree = true; muted = state.busy; resetSpeech(); updateMicUi();
     startAudio().catch((err) => {
       stopMic();
