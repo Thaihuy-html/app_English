@@ -270,6 +270,9 @@ body.in-chat .wrap { height: 100dvh; min-height: 0; padding-bottom: max(12px, en
 .mic:active { transform: scale(.96); }
 .mic.on { background: var(--pen); color: #fff; animation: pulse 1.4s infinite; }
 .mic.on.waiting { background: var(--muted); animation: none; }
+.mic.ready { background: var(--accent); color: var(--accent-ink); animation: pulse-ready 1.6s infinite; }
+.mic.waiting { background: var(--muted); color: var(--bg); animation: none; }
+@keyframes pulse-ready { 0% { box-shadow: 0 0 0 0 var(--accent-soft); } 70% { box-shadow: 0 0 0 12px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--pen-line); } 70% { box-shadow: 0 0 0 12px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 .send { flex: none; height: 50px; min-width: 50px; padding: 0 20px; border-radius: 99px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -412,7 +415,8 @@ td.num { font-variant-numeric: tabular-nums; }
   .mic { height: 52px; min-width: 52px; padding: 0; width: 52px; }
   .mic .lbl { display: none; }
   .mic.on { width: auto; padding: 0 14px; }
-  .mic.on .lbl { display: inline; font-size: 13px; }
+  .mic.on .lbl, .mic.ready .lbl, .mic.waiting .lbl { display: inline; font-size: 13px; }
+  .mic.ready, .mic.waiting { width: auto; padding: 0 14px; }
   .send { width: 50px; padding: 0; }
   .send .lbl { display: none; }
   .send .arrow { display: inline; }

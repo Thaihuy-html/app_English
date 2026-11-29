@@ -121,6 +121,14 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Web english.ezsolar.vn: người dùng ngừng nói **2 giây** thì câu được tự gửi (trước là 3 giây). Sửa `SILENCE_MS` trong `web/assets/app.js`.
 - Bản trong claude.ai cũng đổi sang **2 giây** (`pro/src/app-pro.js`, đã build lại và publish lên artifact).
 
+### 13. Sửa micro trên iPhone (Safari)
+- **Lỗi:** trên iPhone chỉ nói được câu đầu tiên. Từ câu thứ 2, app tự bật lại micro sau khi AI đọc xong, nhưng Safari **chỉ cho mở micro ngay trong lúc người dùng chạm**. Safari không báo lỗi, nên nút vẫn hiện "Tắt mic" mà micro không thu gì.
+- **Sửa:**
+  - Trên iPhone/iPad (nhận ra qua trình duyệt): **"Chạm để nói"**. Sau khi AI đọc xong, nút 🎤 chuyển màu xanh, nhấp nháy, ghi "Chạm để nói". Chạm một lần rồi nói; câu được gửi khi ngừng nói hoặc khi Safari kết thúc nghe. Đang nghe mà chạm lần nữa thì gửi ngay.
+  - Trên các máy khác: nếu trình duyệt báo chặn hoặc không mở được micro sau 2,5 giây, app tự chuyển sang kiểu "Chạm để nói" thay vì im lặng.
+  - Nút micro có 4 trạng thái: 🎤 Nói → ⏹ Đang nghe / Tắt mic (đỏ) → ⏳ Chờ AI (xám) → 🎤 Chạm để nói (xanh, chỉ trên iPhone).
+- **Đã thử** bằng Chrome chạy ngầm giả làm iPhone, với micro và giọng đọc giả: câu 1, chạm, câu 2 đều được nhận và gửi; nút trở lại "Chạm để nói" sau mỗi lượt. **Chưa thử trên iPhone thật.**
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

@@ -276,27 +276,40 @@ function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} }
 // ---------- Micro: hội thoại rảnh tay ----------
 // Bấm 🎤 một lần: micro tắt trong lúc AI trả lời và đọc (không thu lại tiếng loa),
 // rồi tự bật lại khi AI đọc xong. Bạn ngừng nói 2 giây thì câu được gửi tự động.
+// iPhone/iPad (và trình duyệt nào không cho tự bật lại micro): mỗi lượt chạm 🎤 một lần
+// ("Chạm để nói"), vì Safari chỉ cho mở micro ngay trong lúc người dùng chạm.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SILENCE_MS = 2000, ECHO_GRACE_MS = 400;
-let rec = null, recOn = false, handsFree = false, muted = false, draft = "", partial = "", silenceTimer = null;
+const IS_IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let tapMode = IS_IOS;   // true: mỗi lượt chạm để nói
+let needTap = false;    // đang chờ người dùng chạm để nói lượt tiếp theo
+let rec = null, recOn = false, handsFree = false, muted = false, draft = "", partial = "", silenceTimer = null, startWatch = null;
 
 function showDraft() { $("input").value = (draft + (partial ? " " + partial : "")).trim(); }
 function clearDraft() { draft = ""; partial = ""; clearTimeout(silenceTimer); }
 function updateMicUi() {
   const btn = $("micBtn");
-  btn.classList.toggle("on", handsFree);
+  const ready = handsFree && needTap && !muted;
+  const listening = handsFree && !muted && !needTap;
+  btn.classList.toggle("on", listening);
   btn.classList.toggle("waiting", handsFree && muted);
-  btn.innerHTML = handsFree
-    ? `<span class="ic" aria-hidden="true">${muted ? "⏳" : "⏹"}</span><span class="lbl">${muted ? "Chờ AI" : "Tắt mic"}</span>`
-    : `<span class="ic" aria-hidden="true">🎤</span><span class="lbl">Nói</span>`;
-  btn.setAttribute("aria-label", handsFree ? "Tắt micro" : "Bật micro để nói");
+  btn.classList.toggle("ready", ready);
+  let ic = "🎤", lbl = "Nói", aria = "Bật micro để nói";
+  if (handsFree && muted) { ic = "⏳"; lbl = "Chờ AI"; aria = "AI đang trả lời"; }
+  else if (ready) { ic = "🎤"; lbl = "Chạm để nói"; aria = "Chạm để nói lượt tiếp theo"; }
+  else if (listening) { ic = "⏹"; lbl = tapMode ? "Đang nghe" : "Tắt mic"; aria = tapMode ? "Đang nghe, chạm để gửi ngay" : "Tắt micro"; }
+  btn.innerHTML = `<span class="ic" aria-hidden="true">${ic}</span><span class="lbl">${lbl}</span>`;
+  btn.setAttribute("aria-label", aria);
   $("input").placeholder = !handsFree ? "Nhập câu tiếng Anh…"
-    : muted ? "Chờ AI nói xong…" : "Mời bạn nói…";
+    : muted ? "Chờ AI nói xong…" : ready ? "Hoặc gõ câu…" : "Mời bạn nói…";
 }
 function startRec() {
   if (!SR || !handsFree || muted || recOn) return;
+  needTap = false;
   rec = new SR();
-  rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  rec.lang = "en-US"; rec.continuous = !tapMode; rec.interimResults = true;
+  let started = false;
+  rec.onstart = () => { started = true; };
   rec.onresult = (e) => {
     if (muted) return;
     let interim = "";
@@ -309,26 +322,49 @@ function startRec() {
   };
   rec.onerror = (e) => {
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-      handsFree = false; updateMicUi();
-      voiceNote("Trình duyệt chặn micro. Bấm biểu tượng ổ khoá cạnh địa chỉ trang, cho phép Micro rồi bấm 🎤 lại.");
+      // Bị chặn khi tự bật lại (không có cú chạm): chuyển sang "Chạm để nói" thay vì tắt hẳn
+      if (!tapMode) { tapMode = true; needTap = true; updateMicUi(); return; }
+      handsFree = false; needTap = false; updateMicUi();
+      voiceNote(IS_IOS ? "iPhone chặn micro. Vào Cài đặt → Safari → Micro → Cho phép, rồi chạm 🎤 lại."
+        : "Trình duyệt chặn micro. Bấm biểu tượng ổ khoá cạnh địa chỉ trang, cho phép Micro rồi bấm 🎤 lại.");
     } else if (e.error === "audio-capture") {
-      handsFree = false; updateMicUi(); voiceNote("Không tìm thấy micro. Hãy cắm micro hoặc tai nghe có micro.");
+      handsFree = false; needTap = false; updateMicUi(); voiceNote("Không tìm thấy micro. Hãy cắm micro hoặc tai nghe có micro.");
     }
   };
-  // Chrome tự ngắt nhận diện sau một lúc im lặng: bật lại nếu vẫn đang ở chế độ rảnh tay
-  rec.onend = () => { recOn = false; if (handsFree && !muted) setTimeout(startRec, 250); };
-  try { rec.start(); recOn = true; } catch { recOn = false; }
+  rec.onend = () => {
+    recOn = false; clearTimeout(startWatch);
+    if (!handsFree || muted) return;
+    if (tapMode) {
+      // Kiểu chạm: hết lượt nghe thì gửi câu đã nói, nếu chưa nói gì thì chờ chạm lại
+      if ((draft || partial) && !state.busy) { if (!draft) draft = partial; partial = ""; showDraft(); $("composer").requestSubmit(); }
+      else { needTap = true; updateMicUi(); }
+      return;
+    }
+    // Chrome tự ngắt nhận diện sau một lúc im lặng: bật lại nếu vẫn đang ở chế độ rảnh tay
+    setTimeout(startRec, 250);
+  };
+  try { rec.start(); recOn = true; } catch { recOn = false; needTap = true; }
+  // Trình duyệt không báo lỗi nhưng cũng không mở micro: sau 2,5 giây chuyển sang "Chạm để nói"
+  clearTimeout(startWatch);
+  if (!tapMode) startWatch = setTimeout(() => {
+    if (!started && handsFree && !muted && recOn) { stopRec(); tapMode = true; needTap = true; updateMicUi(); }
+  }, 2500);
+  updateMicUi();
 }
-function stopRec() { recOn = false; if (rec) { rec.onend = null; try { rec.abort(); } catch {} rec = null; } }
-function mute() { muted = true; clearDraft(); stopRec(); updateMicUi(); }
+function stopRec() { recOn = false; clearTimeout(startWatch); if (rec) { rec.onend = null; try { rec.abort(); } catch {} rec = null; } }
+function mute() { muted = true; needTap = false; clearDraft(); stopRec(); updateMicUi(); }
 function unmute() {
-  setTimeout(() => { muted = false; clearDraft(); updateMicUi(); startRec(); }, handsFree ? ECHO_GRACE_MS : 0);
+  setTimeout(() => {
+    muted = false; clearDraft();
+    if (handsFree && tapMode) { needTap = true; updateMicUi(); return; } // chờ người dùng chạm
+    updateMicUi(); startRec();
+  }, handsFree ? ECHO_GRACE_MS : 0);
 }
 async function afterAiReply(text) {
   if (text && $("autoSpeak").checked) await speak(text);
   unmute();
 }
-function stopMic() { handsFree = false; clearDraft(); stopRec(); updateMicUi(); }
+function stopMic() { handsFree = false; needTap = false; clearDraft(); stopRec(); updateMicUi(); }
 function armSilence() {
   clearTimeout(silenceTimer);
   silenceTimer = setTimeout(() => {
@@ -338,7 +374,15 @@ function armSilence() {
   }, SILENCE_MS);
 }
 $("micBtn").onclick = () => {
-  if (!SR) { voiceNote("Trình duyệt này không hỗ trợ nói. Hãy dùng Google Chrome hoặc Microsoft Edge trên máy tính."); return; }
+  if (!SR) { voiceNote("Trình duyệt này không hỗ trợ nói. Hãy dùng Safari mới trên iPhone, hoặc Chrome / Edge."); return; }
+  if (handsFree && muted) return;                       // AI đang trả lời
+  if (handsFree && needTap) { stopSpeaking(); clearDraft(); $("input").value = ""; startRec(); return; } // chạm để nói lượt mới
+  if (handsFree && tapMode && recOn) {                  // đang nghe kiểu chạm: chạm lần nữa để gửi ngay
+    const t = (draft + " " + partial).trim();
+    if (t) { draft = t; partial = ""; stopRec(); showDraft(); $("composer").requestSubmit(); }
+    else { stopRec(); needTap = true; updateMicUi(); }
+    return;
+  }
   if (handsFree) { stopMic(); return; }
   stopSpeaking();
   handsFree = true; muted = state.busy; clearDraft(); $("input").value = "";
