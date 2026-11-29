@@ -120,7 +120,7 @@ Respond with ONLY a JSON object, no markdown fences:
 \"suggestions\":[\"2-3 English replies the learner could say next, at their level\"],
 \"goals_done\":[indexes of goals completed so far]}
 \"correction\" is null when the learner has not said anything yet.";
-    $text = call_ai($system, $messages, 800);
+    $text = call_ai($system, $messages, 800, 'reply');
     $used = usage_add($u['username']);
     respond(['text' => $text, 'used_today' => $used, 'daily_limit' => $u['daily_limit']]);
 
@@ -139,7 +139,7 @@ case 'POST feedback':
 Respond with ONLY JSON:
 {\"scores\":{\"grammar\":0-10,\"vocabulary\":0-10,\"fluency\":0-10,\"task\":0-10},\"summary_vi\":\"2-3 sentences in Vietnamese\",\"strengths_vi\":[\"...\"],\"improvements\":[{\"original\":\"learner sentence\",\"better\":\"improved\",\"why_vi\":\"Vietnamese explanation\"}],\"new_phrases\":[{\"en\":\"useful phrase\",\"vi\":\"meaning\"}]}";
     $prompt = "Scenario: {$sc['setting']}\nGoals: " . implode('; ', $sc['goals']) . "\n\n" . implode("\n", $lines);
-    $text = call_ai($system, [['role' => 'user', 'content' => $prompt]], 1500);
+    $text = call_ai($system, [['role' => 'user', 'content' => $prompt]], 1500, 'scores');
     $used = usage_add($u['username']);
     respond(['text' => $text, 'used_today' => $used, 'daily_limit' => $u['daily_limit']]);
 

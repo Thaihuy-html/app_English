@@ -31,7 +31,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 ## Hiện trạng (29/11/2026)
 
 - **english.ezsolar.vn đang chạy.** Đã đăng nhập và trò chuyện thật, AI sửa lỗi đúng.
-- **AI:** Google Gemini, gói miễn phí. Model chính `gemini-3.5-flash`, dự phòng `gemini-3.1-flash-lite` và `gemini-flash-lite-latest`.
+- **AI:** Google Gemini, gói miễn phí. Chạy song song `gemini-3.5-flash-lite` và `gemini-3.5-flash` (tắt suy nghĩ ngầm), lấy câu trả lời về trước; dự phòng `gemini-3.1-flash-lite`, `gemini-flash-lite-latest`. Thường trả lời trong **1,6–2,5 giây**.
 - **Tài khoản:** quản trị `admin` (mật khẩu chỉ nằm trong `config.php` trên máy chủ); người dùng `thaihuy`, `nhuquynh`.
 - **Lượt dùng:** 300 lượt/ngày cho mỗi người dùng và cho tài khoản mới. Quản trị 300 lượt/ngày.
 - **Tên miền:** DNS của ezsolar.vn do **Cloudflare** quản lý. Bản ghi `english` loại A trỏ về máy chủ hosting, đang bật proxy (đám mây cam), nên https dùng chứng chỉ của Cloudflare.
@@ -90,6 +90,16 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 
 ### 8. Tăng lượt dùng
 - `default_daily_limit`: 60 → **300**. Tài khoản `thaihuy`, `nhuquynh`: 60 → **300** lượt/ngày.
+
+### 9. Tăng tốc độ trả lời
+- **Nguyên nhân chậm** (đo trên máy chủ với lời nhắc thật): gói miễn phí của Gemini rất chập chờn. `gemini-3.5-flash` "suy nghĩ ngầm" khoảng 500 token trước khi trả lời, có lần mất 45 giây, có lần treo 60 giây, nhiều lần báo quá tải 503. Mã cũ còn chờ tới 60 giây cho mỗi model rồi mới thử model khác.
+- **Đã sửa:**
+  - Tắt suy nghĩ ngầm (`thinkingLevel: minimal`). Model không hỗ trợ thì tự gửi lại không kèm tuỳ chọn này.
+  - **Gửi song song** tới 2 model bằng `curl_multi` và lấy câu về trước. Model chính đổi sang `gemini-3.5-flash-lite` (nhanh nhất, khoảng 1,2–1,8 giây).
+  - Mỗi model chỉ chờ tối đa 10 giây, sau đó chuyển sang model dự phòng.
+  - **Kiểm tra định dạng:** model "lite" đôi khi trả JSON lặp hoặc hỏng. Hàm `clean_json()` lấy đối tượng JSON hợp lệ đầu tiên có khoá bắt buộc (`reply` cho hội thoại, `scores` cho chấm điểm). Câu trả lời hỏng bị bỏ để lấy câu của model khác. Trình duyệt chỉ nhận JSON đã chuẩn hoá.
+- **Kết quả đo lại trên english.ezsolar.vn:** 8 lượt hội thoại, 6 lượt mất 1,6–2,5 giây, 2 lượt mất 7–11 giây (Gemini miễn phí bị nghẽn), 0 lượt lỗi định dạng. Chấm điểm 2,2–2,6 giây.
+- Vẫn có lúc chậm vì gói miễn phí. Muốn ổn định: bật trả phí Gemini hoặc chuyển `provider` sang `anthropic` (Claude Haiku).
 
 ## Cách vận hành
 
