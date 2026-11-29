@@ -2,132 +2,151 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RolePlay English – Luyện giao tiếp tiếng Anh nhập vai</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RolePlay English</title>
+  <meta name="description" content="Luyện nói tiếng Anh bằng cách nhập vai với Claude: sửa lỗi bằng tiếng Việt, gợi ý câu trả lời, hội thoại bằng giọng nói." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" />
+  <style>
+    /* Layout: một cột hẹp — tiêu đề, đoạn hội thoại mẫu, nút vào, các bước, tình huống */
+    :root {
+      --bg: #eef2f4; --surface: #ffffff; --surface-2: #f6f8f9; --ink: #16222b; --muted: #5d6b75;
+      --line: #dbe2e6; --accent: #1f6f8b; --accent-ink: #ffffff; --accent-soft: #dcecf2;
+      --good: #23704b; --good-soft: #e2f3ea; --warn: #9a5b00; --warn-soft: #fff3df;
+      --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --body: "Inter", "Segoe UI", system-ui, sans-serif;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10171c; --surface: #172129; --surface-2: #1c2831; --ink: #e6edf1; --muted: #94a3ad;
+        --line: #2a3843; --accent: #5cb3d1; --accent-ink: #08212b; --accent-soft: #1d3a47;
+        --good: #6fd19c; --good-soft: #15301f; --warn: #f0b35a; --warn-soft: #33270f;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body);
+      padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    main { max-width: 760px; margin: 0 auto; display: grid; gap: 48px; }
+    h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+    a { color: var(--accent); }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+    .brand { font-family: var(--display); font-weight: 800; font-size: 20px; }
+    .brand span { color: var(--accent); }
+
+    .hero { display: grid; gap: 18px; }
+    .hero h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.05; letter-spacing: -.02em; font-weight: 800; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p { margin: 0; color: var(--muted); max-width: 58ch; font-size: 17px; }
+
+    .demo { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
+    .demo .who { font-size: 12px; color: var(--muted); }
+    .bubble { padding: 10px 14px; border-radius: 16px; max-width: 85%; }
+    .ai { justify-self: start; display: grid; gap: 4px; }
+    .ai .bubble { background: var(--surface-2); border: 1px solid var(--line); border-top-left-radius: 4px; }
+    .me { justify-self: end; display: grid; gap: 4px; justify-items: end; }
+    .me .bubble { background: var(--accent); color: var(--accent-ink); border-top-right-radius: 4px; }
+    .fix { justify-self: end; font-size: 14px; background: var(--warn-soft); color: var(--ink); border-radius: 10px; padding: 8px 12px; max-width: 85%; }
+    .fix b { color: var(--warn); }
+
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; border-radius: 12px; padding: 14px 22px; font-weight: 600; }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); font-size: 17px; }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.ghost { border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
+    .btn.ghost:hover { background: var(--surface-2); }
+    .note { font-size: 14px; color: var(--muted); margin: 0; }
+
+    section { display: grid; gap: 16px; }
+    section h2 { font-size: 26px; }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
+    .steps li { counter-increment: s; display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; }
+    .steps li::before {
+      content: counter(s); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--accent-soft); color: var(--accent); font-family: var(--display); font-weight: 800;
+    }
+    .steps b { display: block; }
+    .steps span { color: var(--muted); font-size: 15px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .grid div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+    .grid div i { font-style: normal; font-size: 22px; display: block; }
+
+    .compare { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .compare th, .compare td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .compare th { font-family: var(--display); }
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+
+    footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
+  </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand" id="homeBtn">🎭 <span>RolePlay English</span></div>
-    <div class="top-actions">
-      <span class="mode-badge" id="modeBadge">Chế độ demo</span>
-      <button class="btn ghost" id="settingsBtn">⚙️ Cài đặt</button>
+  <main>
+    <header class="brand">RolePlay <span>English</span></header>
+
+    <div class="hero">
+      <h1>Luyện nói tiếng Anh bằng cách <em>nhập vai</em> với Claude</h1>
+      <p>Gọi cà phê, làm thủ tục sân bay, phỏng vấn xin việc… Claude đóng vai nhân vật, bạn trả lời bằng giọng nói hoặc gõ phím. Sau mỗi câu, bạn được sửa lỗi bằng tiếng Việt. Cuối buổi có chấm điểm.</p>
+
+      <div class="demo" aria-label="Ví dụ một đoạn hội thoại">
+        <div class="ai"><span class="who">Barista (Emma)</span><div class="bubble">Hi there! What can I get for you today?</div></div>
+        <div class="me"><span class="who">Bạn</span><div class="bubble">I want one latte big size.</div></div>
+        <div class="fix"><b>✏️ Nên nói: “Can I get a large latte, please?”</b><br>Dùng “Can I get…, please?” cho lịch sự, và tính từ chỉ cỡ (large) đứng trước danh từ.</div>
+        <div class="ai"><span class="who">Barista (Emma)</span><div class="bubble">Sure! Is that for here or to go?</div></div>
+      </div>
+
+      <div class="cta">
+        <a class="btn primary" href="https://claude.ai/artifact/5fYX1P5Q5hL3dPRue664As" target="_blank" rel="noopener">Mở trong Claude →</a>
+        <a class="btn ghost" href="api.html">Dùng bằng API key</a>
+      </div>
+      <p class="note">Mở trong Claude: cần đăng nhập claude.ai. Lượt dùng tính vào tài khoản Claude của chính bạn, không cần API key.</p>
     </div>
-  </header>
 
-  <!-- MÀN HÌNH CHỌN TÌNH HUỐNG -->
-  <main id="homeView" class="view">
-    <section class="hero">
-      <h1>Luyện nói tiếng Anh bằng cách <em>nhập vai</em></h1>
-      <p>Chọn một tình huống, đóng vai và trò chuyện với nhân vật AI. Bạn sẽ được sửa lỗi, gợi ý câu trả lời và nhận xét cuối buổi.</p>
+    <section>
+      <h2>Bắt đầu thế nào</h2>
+      <ol class="steps">
+        <li><div><b>Bấm “Mở trong Claude” và đăng nhập claude.ai</b><span>Dùng tài khoản Claude của chính bạn, ví dụ gói Pro.</span></div></li>
+        <li><div><b>Chọn trình độ và một tình huống</b><span>Từ Cơ bản (A1–A2) đến Nâng cao (C1–C2). Bạn cũng có thể tự tạo tình huống riêng.</span></div></li>
+        <li><div><b>Bấm 🎤 rồi nói tiếng Anh</b><span>Micro mở suốt buổi. Bạn ngừng nói 3 giây thì câu được tự gửi. Claude đọc câu trả lời thành tiếng. Lần đầu dùng, trang sẽ hỏi quyền dùng micro.</span></div></li>
+        <li><div><b>Bấm “Kết thúc & chấm điểm”</b><span>Nhận điểm ngữ pháp, từ vựng, độ trôi chảy, mức hoàn thành nhiệm vụ, và các cụm từ nên học.</span></div></li>
+      </ol>
     </section>
 
-    <section class="panel">
-      <h2>1. Chọn trình độ</h2>
-      <div class="levels" id="levels">
-        <button class="chip active" data-level="beginner">🌱 Cơ bản (A1–A2)</button>
-        <button class="chip" data-level="intermediate">🌿 Trung cấp (B1–B2)</button>
-        <button class="chip" data-level="advanced">🌳 Nâng cao (C1–C2)</button>
+    <section>
+      <h2>8 tình huống có sẵn</h2>
+      <div class="grid">
+        <div><i>☕</i>Gọi đồ ở quán cà phê</div>
+        <div><i>✈️</i>Làm thủ tục ở sân bay</div>
+        <div><i>💼</i>Phỏng vấn xin việc</div>
+        <div><i>🏨</i>Nhận phòng khách sạn</div>
+        <div><i>🩺</i>Đi khám bác sĩ</div>
+        <div><i>🛍️</i>Mua sắm quần áo</div>
+        <div><i>🗺️</i>Hỏi đường</div>
+        <div><i>🎉</i>Làm quen ở bữa tiệc</div>
       </div>
     </section>
 
-    <section class="panel">
-      <h2>2. Chọn tình huống</h2>
-      <div class="grid" id="scenarioGrid"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Hoặc tự tạo tình huống</h2>
-      <div class="custom">
-        <input id="customRole" placeholder="Nhân vật AI (vd: Chủ nhà cho thuê căn hộ)" />
-        <input id="customUser" placeholder="Vai của bạn (vd: Người đi thuê nhà)" />
-        <input id="customSetting" placeholder="Bối cảnh (vd: Xem căn hộ ở London, hỏi giá và điều kiện)" />
-        <button class="btn primary" id="customStart">Bắt đầu ▶</button>
+    <section>
+      <h2>Hai cách dùng</h2>
+      <div class="table-wrap">
+        <table class="compare">
+          <thead><tr><th></th><th>Mở trong Claude</th><th>Dùng bằng API key</th></tr></thead>
+          <tbody>
+            <tr><td>Cần gì</td><td>Tài khoản claude.ai</td><td>API key từ console.anthropic.com (trả phí theo lượng dùng)</td></tr>
+            <tr><td>Giọng nói</td><td>Giọng Claude, chế độ rảnh tay</td><td>Giọng và micro của trình duyệt (Chrome/Edge)</td></tr>
+            <tr><td>Không có tài khoản/key</td><td>Không dùng được</td><td>Chạy chế độ demo với kịch bản mẫu</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
+
+    <footer>
+      Mã nguồn: <a href="https://github.com/Thaihuy-html/app_English">github.com/Thaihuy-html/app_English</a>
+    </footer>
   </main>
-
-  <!-- MÀN HÌNH HỘI THOẠI -->
-  <main id="chatView" class="view hidden">
-    <aside class="sidebar">
-      <div class="scene-card">
-        <div class="scene-emoji" id="sceneEmoji">☕</div>
-        <h3 id="sceneTitle">Scenario</h3>
-        <p class="muted" id="sceneDesc"></p>
-        <div class="roles">
-          <div><b>AI đóng vai:</b> <span id="sceneAiRole"></span></div>
-          <div><b>Bạn đóng vai:</b> <span id="sceneUserRole"></span></div>
-        </div>
-      </div>
-      <div class="scene-card">
-        <h4>🎯 Nhiệm vụ</h4>
-        <ul id="sceneGoals" class="goals"></ul>
-      </div>
-      <div class="scene-card">
-        <h4>📚 Từ vựng hữu ích</h4>
-        <div id="sceneVocab" class="vocab"></div>
-      </div>
-      <div class="scene-card toggles">
-        <label><input type="checkbox" id="autoSpeak" checked /> Tự động đọc câu của AI</label>
-        <label><input type="checkbox" id="showVi" /> Hiện bản dịch tiếng Việt</label>
-      </div>
-      <button class="btn danger full" id="endBtn">🏁 Kết thúc & nhận xét</button>
-      <button class="btn ghost full" id="backBtn">← Chọn tình huống khác</button>
-    </aside>
-
-    <section class="chat">
-      <div class="messages" id="messages"></div>
-      <div class="suggestions" id="suggestions"></div>
-      <form class="composer" id="composer">
-        <button type="button" class="btn mic" id="micBtn" title="Nói bằng giọng">🎤</button>
-        <input id="input" autocomplete="off" placeholder="Nhập câu trả lời bằng tiếng Anh… (hoặc bấm 🎤 để nói)" />
-        <button type="button" class="btn ghost" id="hintBtn" title="Gợi ý câu trả lời">💡</button>
-        <button type="submit" class="btn primary" id="sendBtn">Gửi</button>
-      </form>
-    </section>
-  </main>
-
-  <!-- MODAL CÀI ĐẶT -->
-  <div class="modal hidden" id="settingsModal">
-    <div class="modal-box">
-      <h2>⚙️ Cài đặt</h2>
-      <p class="muted">Nhập Anthropic API key để trò chuyện với AI thật (Claude). Key chỉ được lưu trong trình duyệt của bạn (localStorage) và gửi thẳng tới api.anthropic.com. Không có key, ứng dụng chạy ở <b>chế độ demo</b> với hội thoại mẫu.</p>
-      <label>API key
-        <input id="apiKey" type="password" placeholder="sk-ant-..." />
-      </label>
-      <label>Model
-        <select id="model">
-          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (khuyên dùng)</option>
-          <option value="claude-haiku-5-5">Claude Haiku 5.5 (nhanh, rẻ)</option>
-          <option value="claude-opus-5-5">Claude Opus 5.5 (mạnh nhất)</option>
-        </select>
-      </label>
-      <label>Giọng đọc
-        <select id="voice"></select>
-      </label>
-      <label>Tốc độ đọc: <span id="rateVal">1.0</span>
-        <input id="rate" type="range" min="0.6" max="1.4" step="0.1" value="1" />
-      </label>
-      <div class="modal-actions">
-        <button class="btn ghost" id="clearKey">Xoá key</button>
-        <button class="btn primary" id="saveSettings">Lưu</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL NHẬN XÉT -->
-  <div class="modal hidden" id="feedbackModal">
-    <div class="modal-box wide">
-      <h2>🏁 Nhận xét buổi luyện tập</h2>
-      <div id="feedbackBody">Đang chấm điểm…</div>
-      <div class="modal-actions">
-        <button class="btn ghost" id="closeFeedback">Tiếp tục hội thoại</button>
-        <button class="btn primary" id="newSession">Tình huống mới</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="scenarios.js"></script>
-  <script src="app.js"></script>
 </body>
 </html>

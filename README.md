@@ -1,4 +1,5 @@
 # 🎭 RolePlay English
+nTrang web: https://thaihuy-html.github.io/app_English/
 
 Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 
@@ -12,7 +13,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Chế độ AI** dùng Claude API: vào ⚙️ Cài đặt và nhập Anthropic API key. Key chỉ được lưu trong trình duyệt.
 
 ## Chạy
-Mở `index.html` bằng trình duyệt, hoặc chạy:
+`index.html` là trang giới thiệu (cửa vào), có nút mở bản trong claude.ai. Bản dùng API key nằm ở `api.html`. Để chạy ở máy, mở `api.html` bằng trình duyệt, hoặc chạy:
 ```
 npx serve .
 ```
