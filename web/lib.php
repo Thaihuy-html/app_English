@@ -151,6 +151,56 @@ function login_guard($ip, $failed = null) {
     });
 }
 
+// ---------- Gọi AI: chọn nhà cung cấp theo config 'provider' ('anthropic' hoặc 'gemini') ----------
+function call_ai($system, $messages, $max_tokens) {
+    return (cfg('provider') ?: 'anthropic') === 'gemini'
+        ? call_gemini($system, $messages, $max_tokens)
+        : call_claude($system, $messages, $max_tokens);
+}
+
+function call_gemini($system, $messages, $max_tokens) {
+    $key = (string)cfg('gemini_api_key');
+    if ($key === '' || strpos($key, 'AIza...') === 0) fail(500, 'Quản trị viên chưa điền Gemini API key trong config.php.');
+    $model = cfg('gemini_model') ?: 'gemini-2.5-flash';
+    $contents = [];
+    foreach ($messages as $m) {
+        $contents[] = ['role' => $m['role'] === 'assistant' ? 'model' : 'user', 'parts' => [['text' => $m['content']]]];
+    }
+    $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 90,
+        CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-goog-api-key: ' . $key],
+        CURLOPT_POSTFIELDS => json_encode([
+            'systemInstruction' => ['parts' => [['text' => $system]]],
+            'contents' => $contents,
+            // Model có "suy nghĩ" tính cả phần suy nghĩ vào giới hạn token, nên để dư.
+            'generationConfig' => ['maxOutputTokens' => max(4096, $max_tokens * 4), 'responseMimeType' => 'application/json'],
+        ], JSON_UNESCAPED_UNICODE),
+    ]);
+    $res = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($res === false) fail(502, 'Máy chủ không kết nối được tới Gemini: ' . $err);
+    $data = json_decode($res, true);
+    if ($code !== 200) {
+        $msg = $data['error']['message'] ?? "lỗi $code";
+        if ($code === 429) fail(503, 'Đã hết lượt miễn phí của Gemini trong lúc này. Đợi một chút rồi gửi lại.');
+        if ($code === 400 && stripos($msg, 'API key') !== false) fail(500, 'Gemini API key trong config.php không đúng. Báo quản trị viên kiểm tra lại.');
+        if ($code === 403) fail(500, 'Gemini từ chối API key (403). Báo quản trị viên kiểm tra lại key.');
+        if ($code === 404) fail(500, "Không có model Gemini '$model'. Báo quản trị viên sửa 'gemini_model' trong config.php.");
+        fail(502, 'Gemini báo lỗi: ' . $msg);
+    }
+    $text = '';
+    foreach ($data['candidates'][0]['content']['parts'] ?? [] as $p) {
+        if (empty($p['thought']) && isset($p['text'])) $text .= $p['text'];
+    }
+    if ($text === '') fail(502, 'Gemini không trả lời (có thể bị chặn bởi bộ lọc an toàn). Hãy gửi lại câu khác.');
+    return $text;
+}
+
 // ---------- Gọi Claude ----------
 function call_claude($system, $messages, $max_tokens) {
     $key = cfg('anthropic_api_key');

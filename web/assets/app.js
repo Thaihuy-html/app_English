@@ -21,7 +21,7 @@ async function api(action, data) {
 }
 function parseJson(text) {
   const m = String(text).match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("Claude trả lời sai định dạng, hãy gửi lại.");
+  if (!m) throw new Error("AI trả lời sai định dạng, hãy gửi lại.");
   return JSON.parse(m[0]);
 }
 
@@ -73,7 +73,7 @@ $("levels").onclick = (e) => {
 $("customForm").onsubmit = (e) => {
   e.preventDefault();
   const ai = $("customRole").value.trim(), me = $("customUser").value.trim(), set = $("customSetting").value.trim();
-  if (!ai || !set) { $("customRole").focus(); $("customRole").placeholder = "Nhập vai của Claude và bối cảnh trước"; return; }
+  if (!ai || !set) { $("customRole").focus(); $("customRole").placeholder = "Nhập vai của AI và bối cảnh trước"; return; }
   start({ emoji: "✨", title: "Tình huống tự tạo", desc: set, aiRole: ai, userRole: me || "Bạn",
     setting: `${set}. The AI plays: ${ai}. The user plays: ${me || "themselves"}.`, goals: ["Hoàn thành cuộc hội thoại một cách tự nhiên"], vocab: [] });
 };
@@ -153,7 +153,7 @@ function scenarioPayload() {
 }
 
 async function turn(userText, userEl) {
-  mute(); // micro bỏ qua mọi tiếng trong lúc Claude trả lời và đọc
+  mute(); // micro bỏ qua mọi tiếng trong lúc AI trả lời và đọc
   state.busy = true; $("sendBtn").disabled = true; $("suggestions").innerHTML = "";
   const typing = document.createElement("div");
   typing.className = "msg ai"; typing.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
@@ -190,7 +190,7 @@ async function turn(userText, userEl) {
 $("endBtn").onclick = async () => {
   if (!state.transcript.some((t) => t.who === "user")) { addNote(null, { system: "Bạn hãy nói ít nhất một câu trước khi chấm điểm." }); return; }
   stopMic(); stopSpeaking();
-  $("fbModal").hidden = false; $("fbBody").innerHTML = '<p class="muted">Claude đang chấm điểm…</p>';
+  $("fbModal").hidden = false; $("fbBody").innerHTML = '<p class="muted">AI đang chấm điểm…</p>';
   try {
     const res = await api("feedback", { scenario: scenarioPayload(), level: state.level, transcript: state.transcript });
     updateQuota(res.used_today, res.daily_limit);
@@ -248,8 +248,8 @@ function speak(text) {
 function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} }
 
 // ---------- Micro: hội thoại rảnh tay ----------
-// Bấm 🎤 một lần: micro tắt trong lúc Claude trả lời và đọc (không thu lại tiếng loa),
-// rồi tự bật lại khi Claude đọc xong. Bạn ngừng nói 3 giây thì câu được gửi tự động.
+// Bấm 🎤 một lần: micro tắt trong lúc AI trả lời và đọc (không thu lại tiếng loa),
+// rồi tự bật lại khi AI đọc xong. Bạn ngừng nói 3 giây thì câu được gửi tự động.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SILENCE_MS = 3000, ECHO_GRACE_MS = 400;
 let rec = null, recOn = false, handsFree = false, muted = false, draft = "", partial = "", silenceTimer = null;
@@ -261,7 +261,7 @@ function updateMicUi() {
   btn.classList.toggle("on", handsFree);
   btn.textContent = handsFree ? "⏹ Tắt mic" : "🎤";
   $("input").placeholder = !handsFree ? "Trả lời bằng tiếng Anh… (bấm 🎤 để nói)"
-    : muted ? "Chờ Claude nói xong…" : "Mời bạn nói… (ngừng 3 giây là tự gửi)";
+    : muted ? "Chờ AI nói xong…" : "Mời bạn nói… (ngừng 3 giây là tự gửi)";
 }
 function startRec() {
   if (!SR || !handsFree || muted || recOn) return;

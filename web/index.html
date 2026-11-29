@@ -35,7 +35,7 @@
   <main id="homeView" hidden>
     <section class="hero">
       <h1>Nói tiếng Anh bằng cách <em>nhập vai</em></h1>
-      <p>Chọn một tình huống rồi trò chuyện với nhân vật do Claude đóng. Bấm 🎤 một lần là micro mở suốt buổi: Claude nói xong thì micro tự nghe, bạn ngừng nói 3 giây thì câu được tự gửi. Sau mỗi câu, bạn được sửa lỗi bằng tiếng Việt.</p>
+      <p>Chọn một tình huống rồi trò chuyện với nhân vật do AI đóng. Bấm 🎤 một lần là micro mở suốt buổi: AI nói xong thì micro tự nghe, bạn ngừng nói 3 giây thì câu được tự gửi. Sau mỗi câu, bạn được sửa lỗi bằng tiếng Việt.</p>
     </section>
     <section class="section">
       <div class="label">Trình độ</div>
@@ -52,7 +52,7 @@
     <section class="section">
       <div class="label">Tự tạo tình huống</div>
       <form class="custom" id="customForm">
-        <input id="customRole" placeholder="Claude đóng vai (vd: Chủ nhà cho thuê)" />
+        <input id="customRole" placeholder="AI đóng vai (vd: Chủ nhà cho thuê)" />
         <input id="customUser" placeholder="Vai của bạn (vd: Người thuê nhà)" />
         <input id="customSetting" placeholder="Bối cảnh (vd: Xem căn hộ ở London, hỏi giá thuê)" />
         <button class="btn primary" type="submit">Bắt đầu</button>
@@ -67,12 +67,12 @@
         <div class="box">
           <div id="sceneIc" style="font-size:30px;line-height:1"></div>
           <h2 id="sceneTitle"></h2>
-          <div class="roles"><div><b>Claude:</b> <span id="sceneAi"></span></div><div><b>Bạn:</b> <span id="sceneUser"></span></div></div>
+          <div class="roles"><div><b>AI:</b> <span id="sceneAi"></span></div><div><b>Bạn:</b> <span id="sceneUser"></span></div></div>
         </div>
         <div class="box scene-goals"><h3>Nhiệm vụ</h3><ul class="goals" id="goals"></ul></div>
         <div class="box scene-vocab"><h3>Từ vựng · bấm để nghe</h3><div class="vocab" id="vocab"></div></div>
         <div class="box settings">
-          <label class="toggle"><input type="checkbox" id="autoSpeak" checked /> Tự đọc câu của Claude</label>
+          <label class="toggle"><input type="checkbox" id="autoSpeak" checked /> Tự đọc câu của AI</label>
           <label class="toggle"><input type="checkbox" id="showVi" /> Hiện bản dịch tiếng Việt</label>
           <label>Giọng đọc <select id="voice"></select></label>
           <label>Tốc độ đọc <select id="rate">

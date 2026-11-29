@@ -3,7 +3,14 @@
 // Đổi tên file này thành config.php rồi điền thông tin. KHÔNG đưa config.php lên GitHub.
 
 return [
-    // API key tạo ở https://console.anthropic.com (Settings → API Keys)
+    // Nhà cung cấp AI: 'anthropic' (Claude) hoặc 'gemini' (Google Gemini, có gói miễn phí)
+    'provider' => 'anthropic',
+
+    // Gemini: lấy key miễn phí ở https://aistudio.google.com/apikey (bắt đầu bằng AIza)
+    'gemini_api_key' => 'AIza...',
+    'gemini_model' => 'gemini-2.5-flash',
+
+    // Claude: API key tạo ở https://console.anthropic.com (Settings → API Keys)
     'anthropic_api_key' => 'sk-ant-...',
 
     // Model dùng cho hội thoại. Haiku rẻ và nhanh; Sonnet hay hơn nhưng đắt hơn.

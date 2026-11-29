@@ -82,5 +82,6 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - [ ] Thêm bản ghi DNS **ở Cloudflare** (NS của ezsolar.vn là Cloudflare): `english` loại A → `202.92.5.66`, Proxy: DNS only (xám).
 - [x] 1Panel → Tên miền: đã thêm addon domain `english.ezsolar.vn` (PHP 8.5).
 - [ ] Trong 1Panel → SSL Certificates: cấp SSL cho `english.ezsolar.vn`.
-- [ ] Dán API key vào `~/public_html/english/config.php`.
+- [x] Thêm hỗ trợ **Google Gemini** (config `provider`: `anthropic` | `gemini`, `gemini_api_key`, `gemini_model`). Giao diện web đổi chữ “Claude” thành “AI”. Máy chủ đang đặt `provider = gemini`.
+- [ ] Dán **Gemini API key** (lấy miễn phí ở https://aistudio.google.com/apikey) vào `~/domains/english.ezsolar.vn/config.php`, rồi kiểm tra tên model còn dùng được.
 - [ ] Đăng nhập quản trị, tạo tài khoản cho người dùng.
