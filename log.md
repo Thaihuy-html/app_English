@@ -193,6 +193,15 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Thêm vào `scenarios.js` (dùng chung), chép sang `web/assets/scenarios.js`, build lại bản claude.ai và đưa lên. Số tình huống 8 → **9** trên trang giới thiệu GitHub Pages và trang web.
 - **Thử thật trên english.ezsolar.vn:** AI mở lời như phục vụ bàn (1,7 giây). Với câu "i want eat one steak and i am allergy with peanut", AI sửa thành "I want to eat a steak, and I am allergic to peanuts." và giải thích dùng "allergic to" thay vì "allergy with" (1,7 giây).
 
+### 20. Máy tính lại phải "Chạm để nói" mỗi câu (lỗi do phần dự phòng cho iPhone)
+- **Báo lỗi:** trên máy tính Windows, nút hiện "Chạm để nói", mỗi câu phải bấm lại, dù trước đây đã chạy rảnh tay.
+- **Nguyên nhân:** phần dự phòng thêm ở mục 13 quá nhạy. Chỉ cần nhận giọng nói của Chrome/Edge bật lại lỗi **một lần** (start() báo lỗi khi phiên cũ chưa đóng, hoặc Edge bật micro chậm hơn 2,5 giây, hoặc báo "not-allowed" tạm thời) là app chuyển hẳn sang "Chạm để nói" cho cả buổi.
+- **Sửa (`srRetry`):**
+  - Lỗi khi bật lại thì **tự thử lại** (chờ 0,4 / 0,8 giây). Chỉ sau **3 lần** liên tiếp thất bại mới chuyển sang "Chạm để nói" và báo cho người dùng.
+  - Thời gian chờ micro bật lên tăng từ 2,5 lên **5 giây**. Quá hạn thì thử lại, không chuyển hẳn.
+  - Đang ở "Chạm để nói" mà chạm một lần chạy được thì **quay lại chế độ rảnh tay** (máy tính, Android). Mỗi lần bấm 🎤 để bắt đầu cũng thử lại chế độ rảnh tay từ đầu.
+- **Đã kiểm tra bằng giả lập Edge trên Windows:** bật lại lỗi một lần, bật chậm 3,5 giây, bị từ chối một lần → đều **tự nghe tiếp, không cần chạm**. Lần nào cũng lỗi → sau 3 lần mới hiện "Chạm để nói".
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

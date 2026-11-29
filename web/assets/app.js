@@ -529,13 +529,28 @@ function sendAudio(pcm, sr) {
 }
 
 // ===== Cách "sr": nhận giọng nói của trình duyệt =====
+// Bật lại nhận giọng nói bị lỗi/chậm: thử lại tối đa 3 lần rồi mới chuyển sang "Chạm để nói"
+let srFails = 0;
+function srRetry() {
+  srFails++;
+  if (srFails >= 3) {
+    tapMode = true; needTap = true; updateMicUi();
+    voiceNote("Trình duyệt không tự bật lại micro được, tạm thời chạm 🎤 mỗi lần nói. Nếu vẫn vậy, hãy tải lại trang.");
+    return;
+  }
+  setTimeout(() => { if (handsFree && !muted && !recOn) startRec(); }, 400 * srFails);
+}
 function startRec() {
   if (!SR || !handsFree || muted || recOn) return;
   needTap = false;
   rec = new SR();
   rec.lang = "en-US"; rec.continuous = !tapMode; rec.interimResults = true;
   let started = false;
-  rec.onstart = () => { started = true; };
+  rec.onstart = () => {
+    started = true; srFails = 0;
+    // Máy tính / Android: chạm một lần chạy được thì quay lại chế độ rảnh tay
+    if (tapMode && !IS_IOS) { tapMode = false; voiceNote(""); }
+  };
   rec.onresult = (e) => {
     if (muted) return;
     let interim = "";
@@ -548,8 +563,8 @@ function startRec() {
   };
   rec.onerror = (e) => {
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-      // Bị chặn khi tự bật lại (không có cú chạm): chuyển sang "Chạm để nói" thay vì tắt hẳn
-      if (!tapMode) { tapMode = true; needTap = true; updateMicUi(); return; }
+      // Bị chặn khi tự bật lại: thử lại vài lần, sau đó mới chuyển sang "Chạm để nói"
+      if (!tapMode) { recOn = false; rec.onend = null; srRetry(); return; }
       handsFree = false; needTap = false; updateMicUi();
       voiceNote("Trình duyệt chặn micro. Bấm biểu tượng ổ khoá cạnh địa chỉ trang, cho phép Micro rồi bấm 🎤 lại.");
     } else if (e.error === "audio-capture") {
@@ -566,11 +581,13 @@ function startRec() {
     }
     setTimeout(startRec, 250); // Chrome tự ngắt sau một lúc im lặng: bật lại
   };
-  try { rec.start(); recOn = true; } catch { recOn = false; needTap = true; }
+  // start() có thể báo lỗi khi phiên cũ chưa đóng hẳn: thử lại sau một chút, không bắt người dùng chạm
+  try { rec.start(); recOn = true; } catch { recOn = false; rec = null; if (tapMode) { needTap = true; updateMicUi(); } else srRetry(); return; }
   clearTimeout(startWatch);
+  // Edge/Chrome đôi khi bật micro chậm: chờ 5 giây, rồi thử lại thay vì chuyển hẳn sang "Chạm để nói"
   if (!tapMode) startWatch = setTimeout(() => {
-    if (!started && handsFree && !muted && recOn) { stopRec(); tapMode = true; needTap = true; updateMicUi(); }
-  }, 2500);
+    if (!started && handsFree && !muted && recOn) { stopRec(); srRetry(); }
+  }, 5000);
   updateMicUi();
 }
 function stopRec() { recOn = false; clearTimeout(startWatch); if (rec) { rec.onend = null; try { rec.abort(); } catch {} rec = null; } }
@@ -625,6 +642,7 @@ $("micBtn").onclick = () => {
   }
   if (handsFree) { stopMic(); return; }
   stopSpeaking();
+  srFails = 0; if (!IS_IOS) tapMode = false; voiceNote(""); // mỗi lần bật micro: thử lại chế độ rảnh tay
   handsFree = true; muted = state.busy; clearDraft(); $("input").value = "";
   updateMicUi(); startRec();
 };
