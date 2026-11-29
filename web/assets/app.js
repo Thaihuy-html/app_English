@@ -275,9 +275,9 @@ function stopSpeaking() { try { speechSynthesis.cancel(); } catch {} }
 
 // ---------- Micro: hội thoại rảnh tay ----------
 // Bấm 🎤 một lần: micro tắt trong lúc AI trả lời và đọc (không thu lại tiếng loa),
-// rồi tự bật lại khi AI đọc xong. Bạn ngừng nói 3 giây thì câu được gửi tự động.
+// rồi tự bật lại khi AI đọc xong. Bạn ngừng nói 2 giây thì câu được gửi tự động.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const SILENCE_MS = 3000, ECHO_GRACE_MS = 400;
+const SILENCE_MS = 2000, ECHO_GRACE_MS = 400;
 let rec = null, recOn = false, handsFree = false, muted = false, draft = "", partial = "", silenceTimer = null;
 
 function showDraft() { $("input").value = (draft + (partial ? " " + partial : "")).trim(); }

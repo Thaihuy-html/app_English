@@ -117,6 +117,9 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Đo trên cùng đoạn hội thoại 8 lượt (gọi Gemini thật):** cũ **14.413 token**, mới **3.159 token**, giảm khoảng **78%**.
 - **Thử qua app thật:** 5 lượt, mỗi lượt 312–489 token, 1,5–3,6 giây, sửa lỗi vẫn đúng.
 
+### 12. Giảm thời gian chờ im lặng
+- Web english.ezsolar.vn: người dùng ngừng nói **2 giây** thì câu được tự gửi (trước là 3 giây). Sửa `SILENCE_MS` trong `web/assets/app.js`. Bản trong claude.ai vẫn là 3 giây.
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.
