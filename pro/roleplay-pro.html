@@ -1,0 +1,537 @@
+<title>RolePlay English</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: home = level chips + scenario grid; chat = slim scene rail + conversation column */
+:root {
+  --bg: #eef2f4; --surface: #ffffff; --surface-2: #f6f8f9; --ink: #16222b; --muted: #5d6b75;
+  --line: #dbe2e6; --accent: #1f6f8b; --accent-ink: #ffffff; --accent-soft: #dcecf2;
+  --warn: #9a5b00; --warn-soft: #fff3df; --warn-line: #f0d6a8;
+  --good: #23704b; --good-soft: #e2f3ea; --good-line: #bfe0cd; --danger: #b42318; --danger-soft: #fdecea;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10171c; --surface: #172129; --surface-2: #1c2831; --ink: #e6edf1; --muted: #94a3ad;
+  --line: #2a3843; --accent: #5cb3d1; --accent-ink: #08212b; --accent-soft: #1d3a47;
+  --warn: #f0b35a; --warn-soft: #33270f; --warn-line: #5a4519;
+  --good: #6fd19c; --good-soft: #15301f; --good-line: #285a3c; --danger: #ff8a7a; --danger-soft: #3a1c18;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #10171c; --surface: #172129; --surface-2: #1c2831; --ink: #e6edf1; --muted: #94a3ad;
+  --line: #2a3843; --accent: #5cb3d1; --accent-ink: #08212b; --accent-soft: #1d3a47;
+  --warn: #f0b35a; --warn-soft: #33270f; --warn-line: #5a4519;
+  --good: #6fd19c; --good-soft: #15301f; --good-line: #285a3c; --danger: #ff8a7a; --danger-soft: #3a1c18;
+  color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+.muted { color: var(--muted); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 9px 15px; }
+.btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+.btn.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+input, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -.01em; background: none; border: 0; padding: 0; }
+.brand span { color: var(--accent); }
+.status { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--good-soft); color: var(--good); border: 1px solid var(--good-line); }
+.status.off { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+
+/* HOME */
+.hero { padding-block: 36px 8px; max-width: 680px; }
+.hero h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.08; letter-spacing: -.02em; font-weight: 800; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p { color: var(--muted); margin: 12px 0 0; max-width: 60ch; }
+.section { margin-top: 30px; display: grid; gap: 12px; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 8px 14px; }
+.chip small { color: var(--muted); margin-left: 4px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip[aria-pressed="true"] small { color: inherit; opacity: .8; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 6px; align-content: start; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card .ic { font-size: 26px; line-height: 1; }
+.card h3 { font-size: 17px; }
+.card p { margin: 0; font-size: 13px; color: var(--muted); }
+.card .meta { font-size: 12px; color: var(--accent); font-weight: 500; }
+.custom { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 8px; }
+
+/* CHAT */
+.chat-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; margin-top: 16px; height: calc(100% - 52px); min-height: 520px; }
+.rail { display: grid; gap: 10px; align-content: start; overflow-y: auto; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 8px; }
+.box h2 { font-size: 18px; }
+.box h3 { font-size: 13px; font-family: var(--body); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.roles { font-size: 13px; display: grid; gap: 2px; }
+.goals { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.goals li { display: flex; gap: 8px; align-items: baseline; }
+.goals li::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid var(--line); transform: translateY(1px); }
+.goals li.done { color: var(--good); }
+.goals li.done::before { background: var(--good); border-color: var(--good); }
+.vocab { display: flex; flex-wrap: wrap; gap: 6px; }
+.vocab button { font-size: 12px; background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 99px; padding: 3px 9px; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.toggle input { width: auto; }
+.rail .btn { width: 100%; }
+
+.convo { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.msg { max-width: 78%; display: grid; gap: 5px; min-width: 0; }
+.msg.ai { align-self: flex-start; }
+.msg.user { align-self: flex-end; justify-items: end; }
+.who { font-size: 12px; color: var(--muted); }
+.bubble { padding: 10px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.msg.ai .bubble { border-top-left-radius: 4px; }
+.msg.user .bubble { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-top-right-radius: 4px; }
+.bubble .vi { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); font-style: italic; }
+.speak { background: none; border: 0; padding: 0 0 0 6px; font-size: 14px; }
+.note { font-size: 13px; background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: 10px; padding: 8px 12px; text-align: left; }
+.note.good { background: var(--good-soft); border-color: var(--good-line); }
+.note b { display: block; }
+.typing { display: inline-flex; gap: 4px; padding: 14px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 10px; }
+.suggestions button { font-size: 13px; border: 1px dashed var(--accent); color: var(--accent); background: var(--surface); border-radius: 99px; padding: 6px 12px; }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.composer input { flex: 1; }
+.mic.on { background: var(--danger); border-color: var(--danger); color: #fff; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--danger-soft); } }
+
+/* MODAL */
+.modal { position: fixed; inset: 0; background: rgba(8, 14, 18, .5); display: grid; place-items: center; z-index: 20;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; display: grid; gap: 12px; }
+.scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.score { background: var(--accent-soft); border-radius: 12px; padding: 12px; text-align: center; }
+.score b { display: block; font-family: var(--display); font-size: 28px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.score small { color: var(--muted); }
+.fb h3 { font-size: 15px; margin-top: 6px; }
+.fb ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 820px) {
+  .chat-layout { grid-template-columns: 1fr; height: auto; }
+  .rail { grid-template-columns: 1fr 1fr; }
+  .rail .scene-goals, .rail .scene-vocab { display: none; }
+  .convo { height: 70vh; }
+  .custom { grid-template-columns: 1fr; }
+  .msg { max-width: 92%; }
+  .scores { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap" id="app">
+  <header class="topbar">
+    <button class="brand" id="homeBtn">RolePlay <span>English</span></button>
+    <span class="status off" id="status">Đang kết nối Claude…</span>
+  </header>
+
+  <main id="homeView">
+    <section class="hero">
+      <h1>Nói tiếng Anh bằng cách <em>nhập vai</em></h1>
+      <p>Chọn một tình huống rồi trò chuyện với nhân vật do Claude đóng. Sau mỗi câu, bạn được sửa lỗi bằng tiếng Việt và gợi ý câu tiếp theo. Cuối buổi có chấm điểm. Trang dùng tài khoản Claude của bạn nên không cần API key.</p>
+    </section>
+    <section class="section">
+      <div class="label">Trình độ</div>
+      <div class="chips" id="levels">
+        <button class="chip" data-level="beginner" aria-pressed="true">Cơ bản<small>A1–A2</small></button>
+        <button class="chip" data-level="intermediate" aria-pressed="false">Trung cấp<small>B1–B2</small></button>
+        <button class="chip" data-level="advanced" aria-pressed="false">Nâng cao<small>C1–C2</small></button>
+      </div>
+    </section>
+    <section class="section">
+      <div class="label">Tình huống</div>
+      <div class="grid" id="scenarioGrid"></div>
+    </section>
+    <section class="section">
+      <div class="label">Tự tạo tình huống</div>
+      <form class="custom" id="customForm">
+        <input id="customRole" placeholder="Claude đóng vai (vd: Chủ nhà cho thuê)" />
+        <input id="customUser" placeholder="Vai của bạn (vd: Người thuê nhà)" />
+        <input id="customSetting" placeholder="Bối cảnh (vd: Xem căn hộ ở London, hỏi giá thuê)" />
+        <button class="btn primary" type="submit">Bắt đầu</button>
+      </form>
+    </section>
+  </main>
+
+  <main id="chatView" hidden>
+    <div class="chat-layout">
+      <aside class="rail">
+        <div class="box">
+          <div class="card-ic" id="sceneIc" style="font-size:30px;line-height:1"></div>
+          <h2 id="sceneTitle"></h2>
+          <div class="roles"><div><b>Claude:</b> <span id="sceneAi"></span></div><div><b>Bạn:</b> <span id="sceneUser"></span></div></div>
+        </div>
+        <div class="box scene-goals"><h3>Nhiệm vụ</h3><ul class="goals" id="goals"></ul></div>
+        <div class="box scene-vocab"><h3>Từ vựng · bấm để nghe</h3><div class="vocab" id="vocab"></div></div>
+        <div class="box">
+          <label class="toggle"><input type="checkbox" id="autoSpeak" checked /> Tự đọc câu của Claude</label>
+          <label class="toggle"><input type="checkbox" id="showVi" /> Hiện bản dịch tiếng Việt</label>
+        </div>
+        <button class="btn danger" id="endBtn">Kết thúc & chấm điểm</button>
+        <button class="btn" id="backBtn">← Chọn tình huống khác</button>
+      </aside>
+      <section class="convo">
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="suggestions" id="suggestions"></div>
+        <form class="composer" id="composer">
+          <button type="button" class="btn mic" id="micBtn" title="Nói bằng giọng" hidden>🎤</button>
+          <input id="input" autocomplete="off" placeholder="Trả lời bằng tiếng Anh…" />
+          <button type="button" class="btn" id="hintBtn" title="Gợi ý câu trả lời">💡</button>
+          <button type="submit" class="btn primary" id="sendBtn">Gửi</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="fbModal" hidden>
+  <div class="sheet">
+    <h2>Nhận xét buổi luyện tập</h2>
+    <div id="fbBody" class="fb"></div>
+    <div class="actions">
+      <button class="btn" id="fbClose">Tiếp tục hội thoại</button>
+      <button class="btn primary" id="fbNew">Tình huống mới</button>
+    </div>
+  </div>
+</div>
+<script>
+// Danh sách tình huống nhập vai. "demo" là kịch bản mẫu dùng khi chưa có API key.
+const SCENARIOS = [
+  {
+    id: "cafe", emoji: "☕", title: "Gọi đồ ở quán cà phê",
+    desc: "Bạn vào một quán cà phê ở New York và gọi đồ uống, đồ ăn.",
+    aiRole: "Barista (Emma)", userRole: "Khách hàng",
+    setting: "A busy coffee shop in New York. The AI is Emma, a friendly barista. The user is a customer ordering drinks and food.",
+    goals: ["Gọi một đồ uống (chọn size)", "Hỏi về đồ ăn kèm", "Hỏi giá và thanh toán"],
+    vocab: ["latte", "to go / for here", "oat milk", "a small / medium / large", "receipt", "pastry"],
+    demo: [
+      { en: "Hi there! Welcome to Sunrise Coffee. What can I get for you today?", vi: "Xin chào! Chào mừng đến Sunrise Coffee. Hôm nay tôi có thể lấy gì cho bạn?", s: ["Can I get a latte, please?", "What do you recommend?"] },
+      { en: "Great choice! What size would you like — small, medium, or large?", vi: "Lựa chọn tuyệt vời! Bạn muốn cỡ nào — nhỏ, vừa hay lớn?", s: ["A medium, please.", "Large, with oat milk please."] },
+      { en: "Sure. Is that for here or to go? And would you like anything to eat?", vi: "Được ạ. Bạn dùng ở đây hay mang đi? Bạn có muốn ăn gì không?", s: ["To go, please. Do you have croissants?", "For here. No food, thanks."] },
+      { en: "Alright! That comes to $6.50. Will you be paying by card or cash?", vi: "Được rồi! Tổng cộng 6,50 đô. Bạn trả bằng thẻ hay tiền mặt?", s: ["By card, please.", "Cash. Here you go."] },
+      { en: "Perfect, thank you! Your order will be ready in a few minutes. Have a lovely day!", vi: "Tuyệt, cảm ơn bạn! Đồ của bạn sẽ có trong vài phút. Chúc bạn một ngày tốt lành!", s: ["Thank you, you too!", "Thanks! Have a nice day."] }
+    ]
+  },
+  {
+    id: "airport", emoji: "✈️", title: "Làm thủ tục ở sân bay",
+    desc: "Check-in chuyến bay, gửi hành lý và hỏi cổng ra máy bay.",
+    aiRole: "Nhân viên check-in (Mark)", userRole: "Hành khách",
+    setting: "An airline check-in counter at Heathrow Airport. The AI is Mark, a check-in agent. The user is a passenger flying to Singapore.",
+    goals: ["Đưa hộ chiếu & vé", "Gửi hành lý", "Chọn chỗ ngồi", "Hỏi cổng & giờ lên máy bay"],
+    vocab: ["passport", "boarding pass", "carry-on", "checked baggage", "aisle / window seat", "gate", "delayed"],
+    demo: [
+      { en: "Good morning! May I see your passport and booking reference, please?", vi: "Chào buổi sáng! Cho tôi xem hộ chiếu và mã đặt chỗ được không?", s: ["Sure, here you are.", "Here's my passport. I booked online."] },
+      { en: "Thank you. Are you checking any bags today?", vi: "Cảm ơn. Hôm nay bạn có gửi hành lý không?", s: ["Yes, just one suitcase.", "No, only a carry-on."] },
+      { en: "Okay. Would you prefer a window or an aisle seat?", vi: "Được. Bạn thích ghế cạnh cửa sổ hay cạnh lối đi?", s: ["A window seat, please.", "Aisle, if possible."] },
+      { en: "All done. Here's your boarding pass. You'll be boarding at gate 23 at 10:15.", vi: "Xong rồi. Đây là thẻ lên máy bay. Bạn lên máy bay ở cổng 23 lúc 10:15.", s: ["How do I get to gate 23?", "Is the flight on time?"] },
+      { en: "Just go through security and follow the signs. Have a pleasant flight!", vi: "Bạn chỉ cần qua cửa an ninh và đi theo biển chỉ dẫn. Chúc chuyến bay vui vẻ!", s: ["Thank you very much!", "Thanks for your help."] }
+    ]
+  },
+  {
+    id: "interview", emoji: "💼", title: "Phỏng vấn xin việc",
+    desc: "Phỏng vấn cho vị trí Marketing tại một công ty quốc tế.",
+    aiRole: "Quản lý tuyển dụng (Ms. Johnson)", userRole: "Ứng viên",
+    setting: "A job interview for a Marketing Executive position at an international tech company. The AI is Ms. Johnson, the hiring manager. The user is the candidate.",
+    goals: ["Giới thiệu bản thân", "Nói về điểm mạnh/yếu", "Kể một kinh nghiệm", "Đặt câu hỏi cho nhà tuyển dụng"],
+    vocab: ["strength / weakness", "teamwork", "deadline", "achievement", "I'm passionate about…", "career goals"],
+    demo: [
+      { en: "Good afternoon, thanks for coming in. Could you start by telling me a little about yourself?", vi: "Chào buổi chiều, cảm ơn bạn đã đến. Bạn có thể bắt đầu bằng việc giới thiệu đôi chút về bản thân không?", s: ["Sure. I graduated in marketing and have two years of experience.", "Thank you for having me. My name is…"] },
+      { en: "Interesting. What would you say is your greatest strength?", vi: "Thú vị đấy. Bạn nghĩ điểm mạnh lớn nhất của mình là gì?", s: ["I'm very creative and organized.", "I work well under pressure."] },
+      { en: "Can you tell me about a time you faced a challenge at work and how you handled it?", vi: "Bạn có thể kể về một lần gặp khó khăn trong công việc và bạn đã xử lý thế nào không?", s: ["Once, our campaign was behind schedule, so I…", "In my last job, a client was unhappy, and I…"] },
+      { en: "Great. Where do you see yourself in five years?", vi: "Tuyệt. Bạn thấy mình ở đâu trong 5 năm tới?", s: ["I hope to lead a marketing team.", "I want to grow my skills in digital marketing."] },
+      { en: "Thank you. Do you have any questions for me?", vi: "Cảm ơn bạn. Bạn có câu hỏi nào cho tôi không?", s: ["What does a typical day look like?", "What are the next steps in the process?"] }
+    ]
+  },
+  {
+    id: "hotel", emoji: "🏨", title: "Nhận phòng khách sạn",
+    desc: "Check-in khách sạn, hỏi về tiện ích và báo sự cố phòng.",
+    aiRole: "Lễ tân (Sophie)", userRole: "Khách lưu trú",
+    setting: "The front desk of a hotel in Sydney. The AI is Sophie, the receptionist. The user is a guest checking in with a reservation.",
+    goals: ["Báo đặt phòng", "Hỏi giờ ăn sáng & Wi-Fi", "Yêu cầu dịch vụ thêm"],
+    vocab: ["reservation", "check-in / check-out", "key card", "room service", "breakfast included", "late check-out"],
+    demo: [
+      { en: "Good evening and welcome to the Harbour Hotel! Do you have a reservation with us?", vi: "Chào buổi tối và chào mừng đến khách sạn Harbour! Bạn có đặt phòng trước không?", s: ["Yes, under the name Nguyen.", "Yes, I booked a double room."] },
+      { en: "I've found it — a double room for three nights. Could I see your ID, please?", vi: "Tôi tìm thấy rồi — phòng đôi 3 đêm. Cho tôi xem giấy tờ tùy thân được không?", s: ["Here's my passport.", "Sure. Is breakfast included?"] },
+      { en: "Breakfast is included, served from 6:30 to 10 in the restaurant. Anything else I can help with?", vi: "Bữa sáng đã bao gồm, phục vụ từ 6:30 đến 10 giờ ở nhà hàng. Tôi có thể giúp gì thêm không?", s: ["What's the Wi-Fi password?", "Can I get a late check-out?"] },
+      { en: "Of course. Here's your key card — room 512. The lifts are on your right. Enjoy your stay!", vi: "Tất nhiên. Đây là thẻ phòng — phòng 512. Thang máy ở bên phải. Chúc bạn lưu trú vui vẻ!", s: ["Thank you so much!", "Thanks. Good night."] }
+    ]
+  },
+  {
+    id: "doctor", emoji: "🩺", title: "Đi khám bác sĩ",
+    desc: "Mô tả triệu chứng và hỏi bác sĩ về cách điều trị.",
+    aiRole: "Bác sĩ (Dr. Patel)", userRole: "Bệnh nhân",
+    setting: "A doctor's office at a clinic. The AI is Dr. Patel, a general practitioner. The user is a patient who isn't feeling well.",
+    goals: ["Mô tả triệu chứng", "Nói đã bị bao lâu", "Hỏi về thuốc & cách dùng"],
+    vocab: ["headache", "sore throat", "fever", "prescription", "twice a day", "allergic to"],
+    demo: [
+      { en: "Hello, please have a seat. What seems to be the problem today?", vi: "Xin chào, mời ngồi. Hôm nay bạn gặp vấn đề gì?", s: ["I have a bad headache and a sore throat.", "I've been feeling tired and dizzy."] },
+      { en: "I see. How long have you had these symptoms?", vi: "Tôi hiểu. Bạn có những triệu chứng này bao lâu rồi?", s: ["For about three days.", "Since last weekend."] },
+      { en: "Do you have a fever? And are you allergic to any medication?", vi: "Bạn có sốt không? Bạn có dị ứng với thuốc nào không?", s: ["A little fever at night. No allergies.", "I'm allergic to penicillin."] },
+      { en: "It looks like a mild throat infection. I'll prescribe something — take it twice a day after meals.", vi: "Có vẻ là viêm họng nhẹ. Tôi sẽ kê thuốc — uống hai lần một ngày sau bữa ăn.", s: ["How long should I take it?", "Should I stay home from work?"] },
+      { en: "Take it for five days and get plenty of rest. Come back if you don't feel better.", vi: "Uống trong 5 ngày và nghỉ ngơi nhiều. Quay lại nếu bạn không thấy khỏe hơn.", s: ["Thank you, doctor.", "Okay, I will. Thanks."] }
+    ]
+  },
+  {
+    id: "shopping", emoji: "🛍️", title: "Mua sắm quần áo",
+    desc: "Hỏi size, thử đồ, mặc cả và đổi trả hàng.",
+    aiRole: "Nhân viên bán hàng (Jake)", userRole: "Khách mua hàng",
+    setting: "A clothing store in a shopping mall. The AI is Jake, a shop assistant. The user is a customer looking for a jacket.",
+    goals: ["Hỏi tìm sản phẩm", "Hỏi size & màu", "Thử đồ", "Hỏi giảm giá & chính sách đổi trả"],
+    vocab: ["fitting room", "size", "too tight / too loose", "on sale", "discount", "refund / exchange"],
+    demo: [
+      { en: "Hi! Are you looking for anything in particular today?", vi: "Chào bạn! Hôm nay bạn đang tìm món gì đặc biệt không?", s: ["I'm looking for a jacket.", "Just browsing, thanks."] },
+      { en: "We have some great jackets over here. What size are you?", vi: "Chúng tôi có vài chiếc áo khoác đẹp ở đây. Bạn mặc size gì?", s: ["Medium, I think.", "Do you have this in black?"] },
+      { en: "Here's a medium. The fitting rooms are just behind you if you'd like to try it on.", vi: "Đây là size M. Phòng thử đồ ở ngay sau bạn nếu bạn muốn thử.", s: ["It's a bit tight. Do you have a large?", "It fits well. How much is it?"] },
+      { en: "It's $80, but it's 20% off this week, so $64.", vi: "Giá 80 đô, nhưng tuần này giảm 20%, còn 64 đô.", s: ["Can I return it if it doesn't fit?", "Great, I'll take it."] }
+    ]
+  },
+  {
+    id: "directions", emoji: "🗺️", title: "Hỏi đường",
+    desc: "Bị lạc ở London và hỏi người dân đường đến bảo tàng.",
+    aiRole: "Người dân địa phương (Tom)", userRole: "Khách du lịch",
+    setting: "A street in central London. The AI is Tom, a friendly local. The user is a lost tourist trying to get to the British Museum.",
+    goals: ["Hỏi đường lịch sự", "Hỏi phương tiện đi lại", "Xác nhận lại chỉ dẫn"],
+    vocab: ["Excuse me", "turn left / right", "go straight", "the underground / tube", "next to / opposite", "about 10 minutes' walk"],
+    demo: [
+      { en: "You look a bit lost. Can I help you?", vi: "Trông bạn có vẻ bị lạc. Tôi giúp gì được không?", s: ["Yes, how do I get to the British Museum?", "Excuse me, is there a tube station near here?"] },
+      { en: "Sure! Go straight down this road, then turn left at the traffic lights.", vi: "Được chứ! Đi thẳng con đường này, rồi rẽ trái ở đèn giao thông.", s: ["Is it far from here?", "Sorry, could you say that again?"] },
+      { en: "It's about a 10-minute walk. Or you can take the tube from Holborn — just one stop.", vi: "Khoảng 10 phút đi bộ. Hoặc bạn có thể đi tàu điện từ Holborn — chỉ một trạm.", s: ["I think I'll walk. Thank you!", "Where can I buy a ticket?"] }
+    ]
+  },
+  {
+    id: "smalltalk", emoji: "🎉", title: "Làm quen ở bữa tiệc",
+    desc: "Trò chuyện xã giao với người mới quen tại một bữa tiệc.",
+    aiRole: "Khách dự tiệc (Olivia)", userRole: "Bạn",
+    setting: "A friend's birthday party. The AI is Olivia, a friendly guest the user has just met. Casual small talk about work, hobbies and travel.",
+    goals: ["Giới thiệu bản thân", "Nói về công việc/sở thích", "Hỏi lại người kia", "Kết thúc lịch sự"],
+    vocab: ["Nice to meet you", "What do you do?", "in my free time", "How do you know…?", "keep in touch", "It was great talking to you"],
+    demo: [
+      { en: "Hi! I don't think we've met. I'm Olivia — how do you know Sam?", vi: "Chào! Hình như chúng ta chưa gặp nhau. Mình là Olivia — bạn quen Sam thế nào?", s: ["Nice to meet you! We work together.", "Hi Olivia, we went to university together."] },
+      { en: "Oh, cool! So what do you do?", vi: "Ồ, hay quá! Vậy bạn làm nghề gì?", s: ["I'm a software developer. How about you?", "I'm a student. I study business."] },
+      { en: "That sounds interesting! What do you like to do in your free time?", vi: "Nghe thú vị đấy! Bạn thích làm gì lúc rảnh?", s: ["I love traveling and photography.", "I usually play badminton and watch movies."] },
+      { en: "Me too! It was really nice talking to you. Let's keep in touch!", vi: "Mình cũng vậy! Rất vui được nói chuyện với bạn. Giữ liên lạc nhé!", s: ["Sure! Can I have your Instagram?", "Definitely. Enjoy the party!"] }
+    ]
+  }
+];
+// ===== RolePlay English – bản dùng tài khoản Claude (Artifact) =====
+const $ = (id) => document.getElementById(id);
+const LEVELS = {
+  beginner: "Beginner (CEFR A1-A2): short, simple sentences and very common words.",
+  intermediate: "Intermediate (CEFR B1-B2): natural everyday English with some common idioms.",
+  advanced: "Advanced (CEFR C1-C2): rich, native-like English with idioms and nuance.",
+};
+const state = { level: "beginner", sc: null, turns: [], transcript: [], goalsDone: new Set(), suggestions: [], busy: false };
+let sample = null, tts = null, dict = null;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ERR = {
+  not_granted: "Bạn chưa cho phép trang dùng Claude. Hãy mở menu Permissions của trang để bật lại.",
+  rate_limited: "Bạn đã gửi quá nhanh hoặc đã hết lượt dùng. Đợi một lát rồi gửi lại.",
+};
+const errText = (e) => ERR[e?.code] || `Claude chưa trả lời được (${e?.code || "lỗi"}). Hãy gửi lại.`;
+
+// ---------- capabilities ----------
+(async () => {
+  const use = (n) => (window.claude?.use ? window.claude.use(n) : Promise.resolve(null));
+  [sample, tts, dict] = await Promise.all([use("sample"), use("tts"), use("dictation")]);
+  const st = $("status");
+  if (sample) { st.textContent = "Đang dùng tài khoản Claude của bạn"; st.classList.remove("off"); }
+  else st.textContent = "Mở trang này trong claude.ai để trò chuyện với Claude";
+  if (dict) setupDictation();
+})();
+
+// ---------- home ----------
+function renderHome() {
+  $("scenarioGrid").innerHTML = SCENARIOS.map((s, i) => `
+    <button class="card" data-i="${i}"><span class="ic">${s.emoji}</span><h3>${esc(s.title)}</h3>
+    <p>${esc(s.desc)}</p><span class="meta">${esc(s.aiRole)}</span></button>`).join("");
+}
+$("scenarioGrid").onclick = (e) => { const c = e.target.closest(".card"); if (c) start(SCENARIOS[c.dataset.i]); };
+$("levels").onclick = (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  document.querySelectorAll("#levels .chip").forEach((c) => c.setAttribute("aria-pressed", c === b));
+  state.level = b.dataset.level;
+};
+$("customForm").onsubmit = (e) => {
+  e.preventDefault();
+  const ai = $("customRole").value.trim(), me = $("customUser").value.trim(), set = $("customSetting").value.trim();
+  if (!ai || !set) { $("customRole").focus(); $("customRole").placeholder = "Nhập vai của Claude và bối cảnh trước"; return; }
+  start({ emoji: "✨", title: "Tình huống tự tạo", desc: set, aiRole: ai, userRole: me || "Bạn",
+    setting: `${set}. The AI plays: ${ai}. The user plays: ${me || "themselves"}.`, goals: ["Hoàn thành cuộc hội thoại một cách tự nhiên"], vocab: [] });
+};
+function show(view) { $("homeView").hidden = view !== "home"; $("chatView").hidden = view !== "chat"; }
+$("homeBtn").onclick = $("backBtn").onclick = () => { stopSpeaking(); show("home"); };
+
+// ---------- chat ----------
+function start(sc) {
+  Object.assign(state, { sc, turns: [], transcript: [], goalsDone: new Set(), suggestions: [] });
+  $("sceneIc").textContent = sc.emoji; $("sceneTitle").textContent = sc.title;
+  $("sceneAi").textContent = sc.aiRole; $("sceneUser").textContent = sc.userRole;
+  $("vocab").innerHTML = sc.vocab.map((v) => `<button>${esc(v)}</button>`).join("") || '<span class="muted">—</span>';
+  renderGoals(); $("messages").innerHTML = ""; $("suggestions").innerHTML = "";
+  show("chat");
+  if (!sample) { addNote(null, { system: "Trang này cần chạy trong claude.ai để Claude đóng vai. Hãy mở link artifact trong claude.ai." }); return; }
+  turn(null);
+}
+$("vocab").onclick = (e) => { if (e.target.tagName === "BUTTON") speak(e.target.textContent); };
+function renderGoals() {
+  $("goals").innerHTML = state.sc.goals.map((g, i) => `<li class="${state.goalsDone.has(i) ? "done" : ""}">${esc(g)}</li>`).join("");
+}
+const scroll = () => { const m = $("messages"); m.scrollTop = m.scrollHeight; };
+
+function addMsg(who, text, vi) {
+  const el = document.createElement("div");
+  el.className = `msg ${who}`;
+  el.innerHTML = `<div class="who">${esc(who === "ai" ? state.sc.aiRole : "Bạn")}</div>
+    <div class="bubble">${esc(text)}${who === "ai" ? '<button class="speak" title="Nghe lại">🔊</button>' : ""}${vi ? `<span class="vi" ${$("showVi").checked ? "" : "hidden"}>${esc(vi)}</span>` : ""}</div>`;
+  const sp = el.querySelector(".speak"); if (sp) sp.onclick = () => speak(text);
+  $("messages").appendChild(el); scroll();
+  state.transcript.push({ who, text });
+  return el;
+}
+function addNote(parent, c) {
+  if (!c) return;
+  const n = document.createElement("div");
+  if (c.system) { n.className = "note"; n.innerHTML = `<b>Lưu ý</b>${esc(c.system)}`; }
+  else if (c.ok) { n.className = "note good"; n.innerHTML = `<b>✅ Tốt lắm!</b>${esc(c.explanation_vi)}`; }
+  else { n.className = "note"; n.innerHTML = `<b>✏️ Nên nói: “${esc(c.corrected)}”</b>${esc(c.explanation_vi)}`; }
+  (parent || $("messages")).appendChild(n); scroll();
+}
+$("showVi").onchange = () => document.querySelectorAll(".bubble .vi").forEach((v) => (v.hidden = !$("showVi").checked));
+$("hintBtn").onclick = () => {
+  const box = $("suggestions");
+  if (box.children.length) { box.innerHTML = ""; return; }
+  box.innerHTML = state.suggestions.map((s) => `<button>${esc(s)}</button>`).join("");
+};
+$("suggestions").onclick = (e) => { if (e.target.tagName === "BUTTON") { $("input").value = e.target.textContent; $("input").focus(); } };
+$("composer").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("input").value.trim();
+  if (!t || state.busy || !sample) return;
+  $("input").value = "";
+  turn(t, addMsg("user", t));
+};
+
+function rules() {
+  const sc = state.sc;
+  return `You are an English conversation partner in a role-play app for Vietnamese learners.
+SCENARIO: ${sc.setting}
+YOU PLAY: ${sc.aiRole}. THE LEARNER PLAYS: ${sc.userRole}.
+LEARNER LEVEL: ${LEVELS[state.level]}
+LEARNER GOALS (indexed from 0): ${sc.goals.map((g, i) => `${i}: ${g}`).join("; ")}
+RULES: Stay in character. Reply in English, 1-3 sentences, usually ending with a question. Gently steer so the learner can complete the goals. Teaching goes only in "correction". Evaluate the learner's LAST message for grammar, vocabulary and naturalness.
+Respond with ONLY a JSON object, no markdown fences:
+{"reply":"in-character English reply","reply_vi":"Vietnamese translation of reply",
+"correction": null | {"ok":true,"explanation_vi":"short praise in Vietnamese"} | {"ok":false,"corrected":"better version of learner's sentence","explanation_vi":"short Vietnamese explanation"},
+"suggestions":["2-3 English replies the learner could say next, at their level"],
+"goals_done":[indexes of goals completed so far]}
+"correction" is null on the first turn.
+
+[The role-play starts now. Greet the learner in character and open the conversation.]`;
+}
+function parse(text) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  if (!m) throw { code: "bad_json" };
+  return JSON.parse(m[0]);
+}
+
+async function turn(userText, userEl) {
+  state.busy = true; $("sendBtn").disabled = true; $("suggestions").innerHTML = "";
+  const typing = document.createElement("div");
+  typing.className = "msg ai"; typing.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  $("messages").appendChild(typing); scroll();
+  const turns = userText == null ? [{ role: "user", content: rules() }] : [...state.turns, { role: "user", content: userText }];
+  try {
+    const { text } = await sample(turns, { cache: false, modelTier: "quick" });
+    const r = parse(text);
+    state.turns = [...turns, { role: "assistant", content: text }];
+    typing.remove();
+    if (userEl) addNote(userEl, r.correction);
+    addMsg("ai", r.reply, r.reply_vi);
+    (r.goals_done || []).forEach((i) => state.goalsDone.add(Number(i)));
+    renderGoals();
+    state.suggestions = Array.isArray(r.suggestions) ? r.suggestions.map(String) : [];
+    if ($("autoSpeak").checked) speak(r.reply);
+  } catch (e) {
+    typing.remove();
+    addNote(null, { system: errText(e) });
+    if (userText) $("input").value = userText;
+    if (userEl) { userEl.remove(); state.transcript.pop(); }
+  } finally {
+    state.busy = false; $("sendBtn").disabled = false; $("input").focus();
+  }
+}
+
+// ---------- feedback ----------
+$("endBtn").onclick = async () => {
+  if (!state.transcript.some((t) => t.who === "user")) { addNote(null, { system: "Bạn hãy nói ít nhất một câu trước khi chấm điểm." }); return; }
+  if (!sample) return;
+  $("fbModal").hidden = false; $("fbBody").innerHTML = '<p class="muted">Claude đang chấm điểm… (có thể mất khoảng 30 giây)</p>';
+  const convo = state.transcript.map((t) => `${t.who === "ai" ? "AI" : "LEARNER"}: ${t.text}`).join("\n");
+  try {
+    const { text } = await sample(`You are an encouraging English teacher for Vietnamese learners. Evaluate ONLY the LEARNER's lines. Level: ${LEVELS[state.level]}
+Scenario: ${state.sc.setting}
+Goals: ${state.sc.goals.join("; ")}
+
+${convo}
+
+Respond with ONLY JSON:
+{"scores":{"grammar":0-10,"vocabulary":0-10,"fluency":0-10,"task":0-10},"summary_vi":"2-3 sentences in Vietnamese","strengths_vi":["..."],"improvements":[{"original":"learner sentence","better":"improved","why_vi":"Vietnamese explanation"}],"new_phrases":[{"en":"useful phrase","vi":"meaning"}]}`, { cache: false });
+    renderFeedback(parse(text));
+  } catch (e) { $("fbBody").innerHTML = `<p class="note">${esc(errText(e))}</p>`; }
+};
+function renderFeedback(f) {
+  const s = f.scores || {}, L = { grammar: "Ngữ pháp", vocabulary: "Từ vựng", fluency: "Trôi chảy", task: "Nhiệm vụ" };
+  const list = (a, fn) => (Array.isArray(a) && a.length ? `<ul>${a.map(fn).join("")}</ul>` : "");
+  $("fbBody").innerHTML = `<div class="scores">${Object.keys(L).map((k) => `<div class="score"><b>${esc(s[k] ?? "–")}</b><small>${L[k]}</small></div>`).join("")}</div>
+    <p>${esc(f.summary_vi)}</p>
+    ${f.strengths_vi?.length ? `<h3>Điểm mạnh</h3>${list(f.strengths_vi, (x) => `<li>${esc(x)}</li>`)}` : ""}
+    ${f.improvements?.length ? `<h3>Cần cải thiện</h3>${list(f.improvements, (x) => `<li>${x.original ? `<s>${esc(x.original)}</s> → ` : ""}<b>${esc(x.better)}</b><br><small class="muted">${esc(x.why_vi)}</small></li>`)}` : ""}
+    ${f.new_phrases?.length ? `<h3>Cụm từ nên học</h3>${list(f.new_phrases, (x) => `<li><b>${esc(x.en)}</b> — ${esc(x.vi)}</li>`)}` : ""}`;
+}
+$("fbClose").onclick = () => ($("fbModal").hidden = true);
+$("fbNew").onclick = () => { $("fbModal").hidden = true; show("home"); };
+
+// ---------- voice out ----------
+function speak(text) {
+  if (tts) { tts.speak(text, { language: "en" }).catch(() => {}); return; }
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; speechSynthesis.speak(u); } catch {}
+}
+function stopSpeaking() { try { tts ? tts.stop() : speechSynthesis.cancel(); } catch {} }
+
+// ---------- voice in ----------
+function setupDictation() {
+  const btn = $("micBtn"); btn.hidden = false;
+  let base = "";
+  dict.onPartial(({ text }) => { $("input").value = (base + " " + text).trim(); });
+  dict.onFinal(({ text }) => { base = (base + " " + text).trim(); $("input").value = base; });
+  dict.onState(({ state: s, reason }) => {
+    btn.classList.toggle("on", s === "listening" || s === "starting");
+    if (s === "idle" && (reason === "unavailable" || reason === "not_granted")) btn.hidden = true;
+  });
+  btn.onclick = () => {
+    if (btn.classList.contains("on")) { dict.stop().catch(() => {}); return; }
+    base = $("input").value.trim();
+    stopSpeaking();
+    dict.start({ language: "en-US" }).catch((e) => { if (e?.code === "not_granted" || e?.code === "unavailable") btn.hidden = true; });
+  };
+}
+
+renderHome();
+</script>

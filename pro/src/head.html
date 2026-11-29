@@ -1,0 +1,212 @@
+<title>RolePlay English</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: home = level chips + scenario grid; chat = slim scene rail + conversation column */
+:root {
+  --bg: #eef2f4; --surface: #ffffff; --surface-2: #f6f8f9; --ink: #16222b; --muted: #5d6b75;
+  --line: #dbe2e6; --accent: #1f6f8b; --accent-ink: #ffffff; --accent-soft: #dcecf2;
+  --warn: #9a5b00; --warn-soft: #fff3df; --warn-line: #f0d6a8;
+  --good: #23704b; --good-soft: #e2f3ea; --good-line: #bfe0cd; --danger: #b42318; --danger-soft: #fdecea;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10171c; --surface: #172129; --surface-2: #1c2831; --ink: #e6edf1; --muted: #94a3ad;
+  --line: #2a3843; --accent: #5cb3d1; --accent-ink: #08212b; --accent-soft: #1d3a47;
+  --warn: #f0b35a; --warn-soft: #33270f; --warn-line: #5a4519;
+  --good: #6fd19c; --good-soft: #15301f; --good-line: #285a3c; --danger: #ff8a7a; --danger-soft: #3a1c18;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #10171c; --surface: #172129; --surface-2: #1c2831; --ink: #e6edf1; --muted: #94a3ad;
+  --line: #2a3843; --accent: #5cb3d1; --accent-ink: #08212b; --accent-soft: #1d3a47;
+  --warn: #f0b35a; --warn-soft: #33270f; --warn-line: #5a4519;
+  --good: #6fd19c; --good-soft: #15301f; --good-line: #285a3c; --danger: #ff8a7a; --danger-soft: #3a1c18;
+  color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+.muted { color: var(--muted); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 9px 15px; }
+.btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+.btn.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+input, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -.01em; background: none; border: 0; padding: 0; }
+.brand span { color: var(--accent); }
+.status { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--good-soft); color: var(--good); border: 1px solid var(--good-line); }
+.status.off { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+
+/* HOME */
+.hero { padding-block: 36px 8px; max-width: 680px; }
+.hero h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.08; letter-spacing: -.02em; font-weight: 800; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p { color: var(--muted); margin: 12px 0 0; max-width: 60ch; }
+.section { margin-top: 30px; display: grid; gap: 12px; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 8px 14px; }
+.chip small { color: var(--muted); margin-left: 4px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip[aria-pressed="true"] small { color: inherit; opacity: .8; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 6px; align-content: start; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card .ic { font-size: 26px; line-height: 1; }
+.card h3 { font-size: 17px; }
+.card p { margin: 0; font-size: 13px; color: var(--muted); }
+.card .meta { font-size: 12px; color: var(--accent); font-weight: 500; }
+.custom { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 8px; }
+
+/* CHAT */
+.chat-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; margin-top: 16px; height: calc(100% - 52px); min-height: 520px; }
+.rail { display: grid; gap: 10px; align-content: start; overflow-y: auto; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 8px; }
+.box h2 { font-size: 18px; }
+.box h3 { font-size: 13px; font-family: var(--body); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.roles { font-size: 13px; display: grid; gap: 2px; }
+.goals { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.goals li { display: flex; gap: 8px; align-items: baseline; }
+.goals li::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid var(--line); transform: translateY(1px); }
+.goals li.done { color: var(--good); }
+.goals li.done::before { background: var(--good); border-color: var(--good); }
+.vocab { display: flex; flex-wrap: wrap; gap: 6px; }
+.vocab button { font-size: 12px; background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 99px; padding: 3px 9px; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.toggle input { width: auto; }
+.rail .btn { width: 100%; }
+
+.convo { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.msg { max-width: 78%; display: grid; gap: 5px; min-width: 0; }
+.msg.ai { align-self: flex-start; }
+.msg.user { align-self: flex-end; justify-items: end; }
+.who { font-size: 12px; color: var(--muted); }
+.bubble { padding: 10px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.msg.ai .bubble { border-top-left-radius: 4px; }
+.msg.user .bubble { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-top-right-radius: 4px; }
+.bubble .vi { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); font-style: italic; }
+.speak { background: none; border: 0; padding: 0 0 0 6px; font-size: 14px; }
+.note { font-size: 13px; background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: 10px; padding: 8px 12px; text-align: left; }
+.note.good { background: var(--good-soft); border-color: var(--good-line); }
+.note b { display: block; }
+.typing { display: inline-flex; gap: 4px; padding: 14px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 10px; }
+.suggestions button { font-size: 13px; border: 1px dashed var(--accent); color: var(--accent); background: var(--surface); border-radius: 99px; padding: 6px 12px; }
+.composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.composer input { flex: 1; }
+.mic.on { background: var(--danger); border-color: var(--danger); color: #fff; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--danger-soft); } }
+
+/* MODAL */
+.modal { position: fixed; inset: 0; background: rgba(8, 14, 18, .5); display: grid; place-items: center; z-index: 20;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; display: grid; gap: 12px; }
+.scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.score { background: var(--accent-soft); border-radius: 12px; padding: 12px; text-align: center; }
+.score b { display: block; font-family: var(--display); font-size: 28px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.score small { color: var(--muted); }
+.fb h3 { font-size: 15px; margin-top: 6px; }
+.fb ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 820px) {
+  .chat-layout { grid-template-columns: 1fr; height: auto; }
+  .rail { grid-template-columns: 1fr 1fr; }
+  .rail .scene-goals, .rail .scene-vocab { display: none; }
+  .convo { height: 70vh; }
+  .custom { grid-template-columns: 1fr; }
+  .msg { max-width: 92%; }
+  .scores { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap" id="app">
+  <header class="topbar">
+    <button class="brand" id="homeBtn">RolePlay <span>English</span></button>
+    <span class="status off" id="status">Đang kết nối Claude…</span>
+  </header>
+
+  <main id="homeView">
+    <section class="hero">
+      <h1>Nói tiếng Anh bằng cách <em>nhập vai</em></h1>
+      <p>Chọn một tình huống rồi trò chuyện với nhân vật do Claude đóng. Sau mỗi câu, bạn được sửa lỗi bằng tiếng Việt và gợi ý câu tiếp theo. Cuối buổi có chấm điểm. Trang dùng tài khoản Claude của bạn nên không cần API key.</p>
+    </section>
+    <section class="section">
+      <div class="label">Trình độ</div>
+      <div class="chips" id="levels">
+        <button class="chip" data-level="beginner" aria-pressed="true">Cơ bản<small>A1–A2</small></button>
+        <button class="chip" data-level="intermediate" aria-pressed="false">Trung cấp<small>B1–B2</small></button>
+        <button class="chip" data-level="advanced" aria-pressed="false">Nâng cao<small>C1–C2</small></button>
+      </div>
+    </section>
+    <section class="section">
+      <div class="label">Tình huống</div>
+      <div class="grid" id="scenarioGrid"></div>
+    </section>
+    <section class="section">
+      <div class="label">Tự tạo tình huống</div>
+      <form class="custom" id="customForm">
+        <input id="customRole" placeholder="Claude đóng vai (vd: Chủ nhà cho thuê)" />
+        <input id="customUser" placeholder="Vai của bạn (vd: Người thuê nhà)" />
+        <input id="customSetting" placeholder="Bối cảnh (vd: Xem căn hộ ở London, hỏi giá thuê)" />
+        <button class="btn primary" type="submit">Bắt đầu</button>
+      </form>
+    </section>
+  </main>
+
+  <main id="chatView" hidden>
+    <div class="chat-layout">
+      <aside class="rail">
+        <div class="box">
+          <div class="card-ic" id="sceneIc" style="font-size:30px;line-height:1"></div>
+          <h2 id="sceneTitle"></h2>
+          <div class="roles"><div><b>Claude:</b> <span id="sceneAi"></span></div><div><b>Bạn:</b> <span id="sceneUser"></span></div></div>
+        </div>
+        <div class="box scene-goals"><h3>Nhiệm vụ</h3><ul class="goals" id="goals"></ul></div>
+        <div class="box scene-vocab"><h3>Từ vựng · bấm để nghe</h3><div class="vocab" id="vocab"></div></div>
+        <div class="box">
+          <label class="toggle"><input type="checkbox" id="autoSpeak" checked /> Tự đọc câu của Claude</label>
+          <label class="toggle"><input type="checkbox" id="showVi" /> Hiện bản dịch tiếng Việt</label>
+        </div>
+        <button class="btn danger" id="endBtn">Kết thúc & chấm điểm</button>
+        <button class="btn" id="backBtn">← Chọn tình huống khác</button>
+      </aside>
+      <section class="convo">
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="suggestions" id="suggestions"></div>
+        <form class="composer" id="composer">
+          <button type="button" class="btn mic" id="micBtn" title="Nói bằng giọng" hidden>🎤</button>
+          <input id="input" autocomplete="off" placeholder="Trả lời bằng tiếng Anh…" />
+          <button type="button" class="btn" id="hintBtn" title="Gợi ý câu trả lời">💡</button>
+          <button type="submit" class="btn primary" id="sendBtn">Gửi</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="fbModal" hidden>
+  <div class="sheet">
+    <h2>Nhận xét buổi luyện tập</h2>
+    <div id="fbBody" class="fb"></div>
+    <div class="actions">
+      <button class="btn" id="fbClose">Tiếp tục hội thoại</button>
+      <button class="btn primary" id="fbNew">Tình huống mới</button>
+    </div>
+  </div>
+</div>

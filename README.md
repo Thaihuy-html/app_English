@@ -20,3 +20,8 @@ npx serve .
 
 ## Lưu ý về API key
 Gói Claude Pro/Max **không** bao gồm API key. API key được tạo và tính phí riêng tại https://console.anthropic.com.
+
+## Bản dùng tài khoản Claude Pro (không cần API key)
+Thư mục `pro/` chứa bản chạy trong claude.ai (Artifact). Bản này gọi Claude, đọc và nghe giọng nói bằng tài khoản Claude của người xem.
+- Sửa mã ở `pro/src/`, rồi chạy `sh pro/build.sh` để ghép thành `pro/roleplay-pro.html`.
+- Trang chỉ hoạt động khi mở trong claude.ai.
