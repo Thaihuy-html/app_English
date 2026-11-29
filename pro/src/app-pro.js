@@ -46,7 +46,7 @@ $("customForm").onsubmit = (e) => {
     setting: `${set}. The AI plays: ${ai}. The user plays: ${me || "themselves"}.`, goals: ["Hoàn thành cuộc hội thoại một cách tự nhiên"], vocab: [] });
 };
 function show(view) { $("homeView").hidden = view !== "home"; $("chatView").hidden = view !== "chat"; }
-$("homeBtn").onclick = $("backBtn").onclick = () => { stopSpeaking(); show("home"); };
+$("homeBtn").onclick = $("backBtn").onclick = () => { stopSpeaking(); stopMic(); show("home"); };
 
 // ---------- chat ----------
 function start(sc) {
@@ -123,6 +123,7 @@ function parse(text) {
 }
 
 async function turn(userText, userEl) {
+  mute(); // bỏ qua micro trong lúc Claude trả lời và đọc; cũng xoá bản nháp cũ
   state.busy = true; $("sendBtn").disabled = true; $("suggestions").innerHTML = "";
   const typing = document.createElement("div");
   typing.className = "msg ai"; typing.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
@@ -138,10 +139,11 @@ async function turn(userText, userEl) {
     (r.goals_done || []).forEach((i) => state.goalsDone.add(Number(i)));
     renderGoals();
     state.suggestions = Array.isArray(r.suggestions) ? r.suggestions.map(String) : [];
-    if ($("autoSpeak").checked) speak(r.reply);
+    afterAiReply(r.reply);
   } catch (e) {
     typing.remove();
     addNote(null, { system: errText(e) });
+    unmute();
     if (userText) $("input").value = userText;
     if (userEl) { userEl.remove(); state.transcript.pop(); }
   } finally {
@@ -185,65 +187,107 @@ function voiceNote(msg) {
   const n = $("voiceNote"); if (!n) return;
   n.textContent = msg; n.hidden = !msg;
 }
+// Đọc bằng giọng trình duyệt; resolve khi đọc xong.
 function browserSpeak(text) {
-  try {
-    if (!("speechSynthesis" in window)) throw new Error("no_tts");
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
-    const v = speechSynthesis.getVoices().find((x) => x.lang === "en-US") || speechSynthesis.getVoices().find((x) => x.lang.startsWith("en"));
-    if (v) u.voice = v;
-    u.onerror = (e) => voiceNote(`Không phát được âm thanh (${e.error}). Kiểm tra loa và âm lượng của tab.`);
-    speechSynthesis.speak(u);
-  } catch { voiceNote("Trình duyệt này không đọc được thành tiếng. Hãy thử Chrome hoặc Edge."); }
+  return new Promise((resolve) => {
+    try {
+      if (!("speechSynthesis" in window)) throw new Error("no_tts");
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      const vs = speechSynthesis.getVoices();
+      const v = vs.find((x) => x.lang === "en-US") || vs.find((x) => x.lang.startsWith("en"));
+      if (v) u.voice = v;
+      const guard = setTimeout(resolve, 2500 + text.split(/\s+/).length * 500); // phòng khi onend không bắn
+      u.onend = () => { clearTimeout(guard); resolve(); };
+      u.onerror = (e) => { clearTimeout(guard); if (e.error !== "interrupted" && e.error !== "canceled") voiceNote(`Không phát được âm thanh (${e.error}). Kiểm tra loa và âm lượng của tab.`); resolve(); };
+      speechSynthesis.speak(u);
+    } catch { voiceNote("Trình duyệt này không đọc được thành tiếng. Hãy thử Chrome hoặc Edge."); resolve(); }
+  });
 }
-let listening = false;
+// Đọc câu; resolve khi đọc xong. Khi micro đang mở (rảnh tay), giọng Claude báo "busy" nên dùng giọng trình duyệt.
 async function speak(text) {
-  // Không bao giờ đọc khi micro đang nghe: micro sẽ thu lại giọng đọc từ loa.
-  if (listening && dict) { try { await dict.stop(); } catch {} }
-  if (tts && !ttsBroken) {
-    tts.speak(text, { language: "en" }).then(() => voiceNote("")).catch((e) => {
+  if (tts && !ttsBroken && !listening) {
+    try { await tts.speak(text, { language: "en" }); voiceNote(""); return; }
+    catch (e) {
       const code = e?.code || "error";
-      if (code === "viewer_stopped" || code === "cancelled" || code === "stopped" || code === "replaced") return;
+      if (["viewer_stopped", "cancelled", "stopped", "replaced"].includes(code)) return;
       if (code === "not_granted" || code === "unavailable") ttsBroken = true;
-      voiceNote(`Giọng Claude chưa dùng được (${code}), đang dùng giọng của trình duyệt.`);
-      browserSpeak(text);
-    });
-    return;
+      if (code !== "busy") voiceNote(`Giọng Claude chưa dùng được (${code}), đang dùng giọng của trình duyệt.`);
+    }
   }
-  browserSpeak(text);
+  await browserSpeak(text);
 }
 function stopSpeaking() { try { tts?.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} }
 
-// ---------- voice in ----------
+// ---------- voice in: chế độ hội thoại rảnh tay ----------
+// Bấm 🎤 một lần: micro mở suốt buổi. Lúc Claude đang trả lời/đang đọc thì bỏ qua mọi tiếng thu được
+// (tránh thu lại giọng từ loa). Bạn ngừng nói ~1.5 giây thì câu được gửi tự động.
+let listening = false, handsFree = false, muted = false, draft = "", partial = "", silenceTimer = null;
+const SILENCE_MS = 1500, ECHO_GRACE_MS = 800;
+
+function showDraft() { $("input").value = (draft + (partial ? " " + partial : "")).trim(); }
+function clearDraft() { draft = ""; partial = ""; clearTimeout(silenceTimer); }
+function mute() { muted = true; clearDraft(); updateMicUi(); }
+function unmute() {
+  if (!handsFree) { muted = false; updateMicUi(); return; }
+  setTimeout(() => { clearDraft(); muted = false; updateMicUi(); }, ECHO_GRACE_MS);
+}
+function updateMicUi() {
+  const btn = $("micBtn");
+  btn.classList.toggle("on", handsFree);
+  btn.textContent = handsFree ? "⏹ Tắt mic" : "🎤";
+  $("input").placeholder = !handsFree ? "Trả lời bằng tiếng Anh… (bấm 🎤 để nói)"
+    : muted ? "Chờ Claude nói xong…" : "Mời bạn nói… (ngừng 1,5 giây là tự gửi)";
+}
+
+// Gọi sau khi Claude trả lời xong (hoặc lỗi): đọc câu rồi mở lại micro.
+async function afterAiReply(text) {
+  if (text && $("autoSpeak").checked) await speak(text);
+  unmute();
+}
+
 function setupDictation() {
   const btn = $("micBtn"); btn.hidden = false;
-  let base = "", sendWhenDone = false;
-  const idleLabel = "🎤", onLabel = "⏹ Gửi";
-  btn.textContent = idleLabel;
-  dict.onPartial(({ text }) => { $("input").value = (base + " " + text).trim(); });
-  dict.onFinal(({ text }) => { base = (base + " " + text).trim(); $("input").value = base; });
+  updateMicUi();
+  dict.onPartial(({ text }) => {
+    if (muted || !handsFree) return;
+    partial = text.trim(); showDraft(); armSilence();
+  });
+  dict.onFinal(({ text }) => {
+    if (muted || !handsFree) return;
+    draft = (draft + " " + text).trim(); partial = ""; showDraft(); armSilence();
+  });
   dict.onState(({ state: s, reason }) => {
-    listening = s === "listening" || s === "starting";
-    btn.classList.toggle("on", listening || s === "finishing");
-    btn.textContent = listening ? onLabel : idleLabel;
-    $("input").placeholder = listening ? "Đang nghe… nói tiếng Anh, xong thì bấm ⏹ Gửi" : "Trả lời bằng tiếng Anh…";
-    if (s !== "idle") return;
-    if (reason === "unavailable" || reason === "not_granted") btn.hidden = true;
-    if (sendWhenDone) {
-      sendWhenDone = false;
-      if ($("input").value.trim()) $("composer").requestSubmit();
+    listening = s !== "idle";
+    if (s === "idle") {
+      if (reason === "unavailable" || reason === "not_granted") btn.hidden = true;
+      if (handsFree) { handsFree = false; clearDraft(); }
+      if (reason === "hidden") voiceNote("Micro đã tắt vì bạn rời tab. Bấm 🎤 để bật lại.");
     }
+    updateMicUi();
   });
   btn.onclick = () => {
-    if (listening) { sendWhenDone = true; dict.stop().catch(() => {}); return; }
-    if (state.busy) return;
+    if (handsFree) { handsFree = false; clearDraft(); dict.stop().catch(() => {}); updateMicUi(); return; }
     stopSpeaking();
-    base = $("input").value.trim();
-    dict.start({ language: "en-US" }).catch((e) => { if (e?.code === "not_granted" || e?.code === "unavailable") btn.hidden = true; });
+    handsFree = true; muted = state.busy; clearDraft();
+    $("input").value = "";
+    updateMicUi();
+    // start() phải gọi đồng bộ ngay trong cú bấm
+    dict.start({ language: "en-US" }).catch((e) => {
+      handsFree = false; updateMicUi();
+      if (e?.code === "not_granted" || e?.code === "unavailable") btn.hidden = true;
+    });
   };
-  // Gửi bằng nút Gửi/Enter trong lúc đang nghe: tắt micro trước.
-  $("composer").addEventListener("submit", () => { if (listening) { sendWhenDone = false; dict.stop().catch(() => {}); } }, true);
 }
+function armSilence() {
+  clearTimeout(silenceTimer);
+  silenceTimer = setTimeout(() => {
+    if (!handsFree || muted || state.busy) return;
+    if (partial) { armSilence(); return; } // vẫn đang nói dở
+    if (draft) $("composer").requestSubmit();
+  }, SILENCE_MS);
+}
+function stopMic() { if (handsFree) { handsFree = false; clearDraft(); dict?.stop().catch(() => {}); updateMicUi(); } }
 
 renderHome();
