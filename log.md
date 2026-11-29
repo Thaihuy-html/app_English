@@ -67,6 +67,10 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Đã chạy thử** bằng PHP 8.2 trên máy, với API key giả. Kết quả đúng: đăng nhập, sai mật khẩu, tạo/sửa/khoá/xoá tài khoản, người thường không vào được quản trị, hết lượt bị chặn, file dữ liệu và `config.php` không xem được qua web, tiếng Việt có dấu lưu đúng.
 - **Chưa chạy thử**: gọi Claude thật (cần API key thật), giao diện trên trình duyệt, và cài lên hosting Mắt Bão.
 
+### 7. Sửa lỗi bản web sau khi cài
+- **Khung “Nhận xét buổi luyện tập” hiện đè lên form đăng nhập:** CSS `.modal { display: grid }` ghi đè thuộc tính `hidden`. Bản trong claude.ai không bị vì khung trang có sẵn quy tắc này. Đã thêm `[hidden] { display: none !important; }` vào `assets/app.css`.
+- Thêm số phiên bản vào đường dẫn CSS/JS (`?v=...`) để Cloudflare và trình duyệt không dùng bản cũ sau mỗi lần cập nhật. **Mỗi lần sửa CSS/JS phải đổi số này trong `index.html` và `admin.html`.**
+
 ## Ghi chú quan trọng
 - Không có cách hợp lệ để dùng tài khoản Claude Pro trên trang ngoài claude.ai, ví dụ GitHub Pages. Lấy token đăng nhập dán vào trang là vi phạm điều khoản và làm lộ tài khoản.
 - Người khác dùng bản trong claude.ai: artifact phải được chia sẻ (Share), họ đăng nhập claude.ai và lượt dùng tính vào tài khoản của họ. Người ngoài tổ chức của chủ artifact **không có micro và giọng Claude**, chỉ gõ phím và nghe giọng trình duyệt.
