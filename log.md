@@ -81,6 +81,10 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Nút micro hiện trạng thái: 🎤 Nói, ⏹ Tắt mic (đỏ, nhấp nháy), ⏳ Chờ AI (xám).
 - **Đã kiểm tra bằng ảnh chụp Chrome chạy ngầm** (dữ liệu giả, không gọi máy chủ) ở 390px, 820px và 1366px, cả sáng lẫn tối: đăng nhập, trang chủ, hội thoại, bảng trượt, nhận xét.
 
+### 9. Tăng lượt dùng
+- Lượt mỗi ngày cho tài khoản mới (`default_daily_limit` trong `config.php` trên máy chủ): 60 → **300**.
+- Hai tài khoản đang có `thaihuy` và `nhuquynh`: 60 → **300** lượt/ngày.
+
 ## Ghi chú quan trọng
 - Không có cách hợp lệ để dùng tài khoản Claude Pro trên trang ngoài claude.ai, ví dụ GitHub Pages. Lấy token đăng nhập dán vào trang là vi phạm điều khoản và làm lộ tài khoản.
 - Người khác dùng bản trong claude.ai: artifact phải được chia sẻ (Share), họ đăng nhập claude.ai và lượt dùng tính vào tài khoản của họ. Người ngoài tổ chức của chủ artifact **không có micro và giọng Claude**, chỉ gõ phím và nghe giọng trình duyệt.
