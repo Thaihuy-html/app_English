@@ -5,3 +5,6 @@ node_modules/
 # File thông tin đăng nhập riêng - KHÔNG đưa lên GitHub
 THONG-TIN-DANG-NHAP.txt
 *THONG-TIN*.txt
+
+# Mẫu giao diện khi thảo luận thiết kế
+.superpowers/
