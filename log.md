@@ -202,6 +202,15 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
   - Đang ở "Chạm để nói" mà chạm một lần chạy được thì **quay lại chế độ rảnh tay** (máy tính, Android). Mỗi lần bấm 🎤 để bắt đầu cũng thử lại chế độ rảnh tay từ đầu.
 - **Đã kiểm tra bằng giả lập Edge trên Windows:** bật lại lỗi một lần, bật chậm 3,5 giây, bị từ chối một lần → đều **tự nghe tiếp, không cần chạm**. Lần nào cũng lỗi → sau 3 lần mới hiện "Chạm để nói".
 
+### 21. Giao diện mới "vở học trò" cho bản web (2026-11-30)
+- Người dùng thấy giao diện cũ đơn điệu. Chọn mẫu **C. Vở học trò, bút đỏ** trong 3 mẫu (A tươi sáng, B hiện đại tím, C vở học trò). Chế độ tối: **vở kẻ dòng nền xanh than**. Chỉ làm cho bản web, chưa đổi bản claude.ai/GitHub Pages.
+- Thiết kế: `docs/superpowers/specs/2026-11-30-giao-dien-vo-hoc-tro-design.md`.
+- **Chỉ viết lại `web/assets/app.css`**, giữ nguyên `app.js` (logic micro/giọng đọc không đổi). `index.html`, `admin.html`: phông Fraunces thay Bricolage Grotesque, màu `theme-color`, `?v=202611301500`.
+- Nền giấy kẻ dòng; thẻ/nút viền mực, bóng cứng; thẻ tình huống nghiêng xen kẽ, ô biểu tượng 4 màu; nhãn băng dính vàng; lời sửa khung đỏ nét đứt, câu đúng gạch chân lượn sóng; câu gợi ý như giấy nhớ; điểm số viết tay đỏ; micro tròn đỏ.
+- **Đã kiểm tra:** chụp bằng Playwright (Chrome có sẵn, API giả) ở 390px và 1280px, sáng và tối: không lỗi trang, không cuộn ngang. Đưa lên máy chủ (bản cũ sao lưu ở `~/bak-giaodien/`), trang thật tải đúng CSS và phông mới.
+- **Chưa thử trên iPhone thật** sau khi đổi giao diện.
+- Phông viết tay Caveat hiển thị tiếng Việt có dấu hơi nguệch ngoạc; nếu khó đọc thì đổi các chỗ đó sang chữ thường màu đỏ.
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.
