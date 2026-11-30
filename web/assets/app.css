@@ -181,6 +181,14 @@ input::placeholder { color: var(--muted); opacity: .8; }
 .login-card { padding: 28px; display: grid; gap: 16px; transform: rotate(.6deg); }
 .login-card h2 { font-size: 26px; }
 
+/* Thông tin liên hệ ở trang đăng nhập */
+.contact { justify-self: start; display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 18px;
+  background: var(--surface); border: 1.5px solid var(--edge); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 12px 16px; transform: rotate(-.6deg); }
+.contact-label { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.contact-phone { font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1.1; color: var(--pen); text-decoration: none; white-space: nowrap; }
+.contact-btns { display: flex; gap: 8px; }
+.center { text-align: center; }
+
 /* Thẻ Đăng nhập / Đăng ký */
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-2); border: 1.5px solid var(--edge); border-radius: var(--r); }
 .tab { border: 0; background: transparent; border-radius: var(--r-sm); min-height: 42px; font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--muted); }
@@ -471,6 +479,8 @@ td.num { font-variant-numeric: tabular-nums; }
   .login { grid-template-columns: 1fr; gap: 22px; padding-block: 18px; align-content: start; }
   .login-points { font-size: 14.5px; }
   .login-card { padding: 20px; transform: none; }
+  .contact { grid-template-columns: 1fr; justify-self: stretch; }
+  .contact-btns .btn { flex: 1; }
 
   .home { gap: 28px; }
   .hero { padding-top: 8px; gap: 12px; }

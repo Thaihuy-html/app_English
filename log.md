@@ -241,6 +241,11 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Số tình huống 10 → **11** (trang web, GitHub Pages). Bản web `?v=202611302200` đã đưa lên; artifact claude.ai phiên bản 12; gói zip đóng lại.
 - **Đã kiểm tra:** file tình huống chạy được (11 tình huống), trang thật hiện "11 tình huống" và tải được tình huống mới. Chưa trò chuyện thật với tình huống này.
 
+### 25. Thông tin liên hệ ở trang đăng nhập (2026-11-30)
+- Khung "Liên hệ · mua gói tháng" dưới danh sách giới thiệu: số **0937 456 203** viết tay màu đỏ (bấm để gọi), nút **Zalo** và **Gọi**. Dưới nút Đăng nhập: "Quên mật khẩu? Nhắn Zalo 0937456203".
+- Số điện thoại ghi thẳng trong `index.html` (trang chưa đăng nhập chưa đọc được cấu hình); nếu đổi số thì sửa cả `index.html` và `admin_phone` trong `config.php`.
+- Kiểm tra: chụp 360px, 390px, 1280px, không cuộn ngang. Đã đưa lên (`?v=202611302300`).
+
 ## Cách vận hành
 - **Bán gói tháng:** khách nhắn Zalo + chuyển 200k → vào **Quản trị**, tìm tên hoặc SĐT, bấm **+30 ngày**. Sửa nhầm thì bấm **Sửa** và chỉnh ngày "Gói tháng đến hết ngày".
 - **Đổi giá / số lượt / SĐT liên hệ:** thêm vào `config.php` các dòng `'plan_price' => 200000, 'free_daily_limit' => 10, 'paid_daily_limit' => 100, 'admin_phone' => '0937456203',`.
