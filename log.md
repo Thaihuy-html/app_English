@@ -234,6 +234,13 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Đưa lên:** `?v=202611302100`; sao lưu bản cũ và dữ liệu ở `~/bak-dangky-202611301737/`. Trên trang thật đã thử các bước không tạo tài khoản (SĐT sai, tên admin, `user_extend` khi chưa đăng nhập). **Chưa đăng ký thử tài khoản thật** trên english.ezsolar.vn.
 - Giới hạn đã biết: ai gọi thẳng vào máy chủ (không qua Cloudflare) có thể giả `CF-Connecting-IP` để lách giới hạn 3 tài khoản/ngày; vẫn bị chặn 1 SĐT/1 tài khoản.
 
+### 24. Thêm tình huống "Đi siêu thị" 🛒 (2026-11-30)
+- AI là Mia, nhân viên một siêu thị ở Toronto (vừa chỉ chỗ hàng vừa đứng quầy thu ngân); người học là khách đi chợ.
+- 4 nhiệm vụ: hỏi chỗ để món hàng; hỏi giá hoặc khuyến mãi; hỏi về hàng tươi (hạn dùng, cân ký); thanh toán ở quầy (túi, thẻ thành viên).
+- 10 từ/cụm từ: aisle, Where can I find…?, on sale / buy one, get one free, best before / expiry date, a carton of milk / a dozen eggs, per kilo, fresh / frozen, checkout / cashier, reusable bag, loyalty card. 6 câu mẫu cho chế độ demo.
+- Số tình huống 10 → **11** (trang web, GitHub Pages). Bản web `?v=202611302200` đã đưa lên; artifact claude.ai phiên bản 12; gói zip đóng lại.
+- **Đã kiểm tra:** file tình huống chạy được (11 tình huống), trang thật hiện "11 tình huống" và tải được tình huống mới. Chưa trò chuyện thật với tình huống này.
+
 ## Cách vận hành
 - **Bán gói tháng:** khách nhắn Zalo + chuyển 200k → vào **Quản trị**, tìm tên hoặc SĐT, bấm **+30 ngày**. Sửa nhầm thì bấm **Sửa** và chỉnh ngày "Gói tháng đến hết ngày".
 - **Đổi giá / số lượt / SĐT liên hệ:** thêm vào `config.php` các dòng `'plan_price' => 200000, 'free_daily_limit' => 10, 'paid_daily_limit' => 100, 'admin_phone' => '0937456203',`.

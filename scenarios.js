@@ -146,5 +146,21 @@ const SCENARIOS = [
       { en: "Great! Can I have your name and hotel, please? You can pay by card or cash.", vi: "Tuyệt! Cho tôi xin tên và khách sạn của bạn nhé. Bạn có thể trả bằng thẻ hoặc tiền mặt.", s: ["My name is Minh, I'm staying at the Park Hotel.", "By card, please. Do I need to bring anything?"] },
       { en: "You're all booked! Bring comfortable shoes and a jacket — it gets cold in the mountains. Enjoy your trip!", vi: "Bạn đã đặt xong! Nhớ mang giày thoải mái và áo khoác — trên núi trời lạnh đấy. Chúc chuyến đi vui vẻ!", s: ["Thank you so much!", "Thanks! See you tomorrow."] }
     ]
+  },
+  {
+    id: "supermarket", emoji: "🛒", title: "Đi siêu thị",
+    desc: "Bạn đi chợ ở một siêu thị tại Toronto: tìm hàng, hỏi giá, khuyến mãi, hạn dùng và thanh toán.",
+    aiRole: "Nhân viên siêu thị (Mia)", userRole: "Khách mua hàng",
+    setting: "A large supermarket in Toronto, Canada. The AI is Mia, a friendly store employee who helps customers find products on the shelves and also works at the checkout. The user is a customer doing their weekly grocery shopping.",
+    goals: ["Hỏi chỗ để một món hàng", "Hỏi giá hoặc khuyến mãi", "Hỏi về hàng tươi (hạn dùng, cân ký)", "Thanh toán ở quầy (túi, thẻ thành viên)"],
+    vocab: ["aisle", "Where can I find…?", "on sale / buy one, get one free", "best before / expiry date", "a carton of milk / a dozen eggs", "per kilo", "fresh / frozen", "checkout / cashier", "reusable bag", "loyalty card"],
+    demo: [
+      { en: "Hi there! Can I help you find something today?", vi: "Chào bạn! Hôm nay tôi giúp bạn tìm món gì được không?", s: ["Yes, where can I find the milk?", "Excuse me, where is the rice?"] },
+      { en: "The milk is in aisle 7, next to the cheese and yogurt.", vi: "Sữa ở dãy số 7, cạnh phô mai và sữa chua.", s: ["Thanks! Is anything on sale this week?", "Do you have lactose-free milk?"] },
+      { en: "Yes! Strawberries are buy one, get one free, and chicken is 20% off today.", vi: "Có! Dâu tây mua một tặng một, còn thịt gà hôm nay giảm 20%.", s: ["Great! How much are the apples per kilo?", "Are these strawberries fresh today?"] },
+      { en: "The apples are 4 dollars per kilo. You can weigh them on the scale over there.", vi: "Táo giá 4 đô một ký. Bạn có thể cân ở cái cân đằng kia.", s: ["What's the best before date on this bread?", "OK, thank you. I'm ready to pay."] },
+      { en: "Your total is 38 dollars and 50 cents. Do you have a loyalty card? And do you need a bag?", vi: "Tổng cộng 38 đô 50. Bạn có thẻ thành viên không? Bạn có cần túi không?", s: ["No card. I brought my own bag.", "Yes, here's my card. Can I pay by card?"] },
+      { en: "All done! Here's your receipt. Have a great day!", vi: "Xong rồi! Hoá đơn của bạn đây. Chúc bạn một ngày tốt lành!", s: ["Thank you, you too!", "Thanks for your help!"] }
+    ]
   }
 ];
