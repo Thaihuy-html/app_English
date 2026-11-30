@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Quản trị · RolePlay English</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/app.css?v=202611301700" />
+  <link rel="stylesheet" href="assets/app.css?v=202611302100" />
 </head>
 <body>
 <div class="wrap">
@@ -22,16 +22,18 @@
   <main id="panel" hidden>
     <section class="section">
       <h1>Tài khoản người dùng</h1>
-      <p class="muted" style="margin:0">Mỗi câu nói gửi đi tính 1 lượt, mỗi lần chấm điểm tính 1 lượt. Lượt được đặt lại lúc 0 giờ (giờ Việt Nam).</p>
+      <p class="muted" style="margin:0" id="planInfo">Miễn phí: 10 lượt/ngày. Gói tháng: 100 lượt/ngày. Mỗi câu nói hoặc mỗi lần chấm điểm tính 1 lượt; lượt đặt lại lúc 0 giờ (giờ Việt Nam).</p>
+      <p class="stats" id="stats"></p>
     </section>
 
     <section class="section">
       <div class="label" id="formTitle">Cấp tài khoản mới</div>
       <form class="admin-form" id="userForm">
         <label>Tên đăng nhập <input id="fUser" autocomplete="off" placeholder="vd: lan.nguyen" required /></label>
-        <label>Tên hiển thị <input id="fName" autocomplete="off" placeholder="vd: Chị Lan" /></label>
+        <label>Số điện thoại <input id="fPhone" type="tel" autocomplete="off" placeholder="vd: 0912345678" /></label>
         <label><span id="passLabel">Mật khẩu</span> <input id="fPass" autocomplete="new-password" placeholder="ít nhất 6 ký tự" /></label>
-        <label>Lượt mỗi ngày <input id="fLimit" type="number" min="1" max="1000" /></label>
+        <label>Gói tháng đến hết ngày (trống = miễn phí) <input id="fUntil" type="date" /></label>
+        <label>Tên hiển thị <input id="fName" autocomplete="off" placeholder="không bắt buộc" /></label>
         <div style="display:grid;gap:6px">
           <label class="check"><input type="checkbox" id="fDisabled" /> Tạm khoá</label>
           <div style="display:flex;gap:6px">
@@ -44,16 +46,16 @@
     </section>
 
     <section class="section">
-      <div class="label">Danh sách</div>
+      <div class="list-head"><div class="label">Danh sách</div><input id="search" type="search" placeholder="Tìm tên đăng nhập hoặc số điện thoại" /></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tên đăng nhập</th><th>Tên hiển thị</th><th>Trạng thái</th><th>Hôm nay</th><th>Ngày tạo</th><th></th></tr></thead>
+          <thead><tr><th>Tên đăng nhập</th><th>Số điện thoại</th><th>Gói</th><th>Hôm nay</th><th>Ngày tạo</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
     </section>
   </main>
 </div>
-<script src="assets/admin.js?v=202611301700"></script>
+<script src="assets/admin.js?v=202611302100"></script>
 </body>
 </html>

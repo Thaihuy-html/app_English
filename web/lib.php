@@ -96,16 +96,45 @@ function start_session() {
     session_start();
 }
 
+// ---------- Gói dùng ----------
+// Miễn phí: free_daily_limit lượt/ngày. Gói tháng: paid_daily_limit lượt/ngày đến hết ngày plan_until (giờ Việt Nam).
+function free_limit() { return (int)(cfg('free_daily_limit') ?? 10); }
+function paid_limit() { return (int)(cfg('paid_daily_limit') ?? 100); }
+function plan_of($rec) {
+    $until = (string)($rec['plan_until'] ?? '');
+    $paid = $until !== '' && $until >= today();
+    return ['plan' => $paid ? 'paid' : 'free', 'plan_until' => $until, 'daily_limit' => $paid ? paid_limit() : free_limit()];
+}
+function shop_info() {
+    return ['phone' => (string)(cfg('admin_phone') ?? '0937456203'), 'price' => (int)(cfg('plan_price') ?? 200000),
+            'days' => 30, 'free_limit' => free_limit(), 'paid_limit' => paid_limit()];
+}
+// Ngày cuối của gói sau khi gia hạn thêm $days ngày: còn hạn thì nối tiếp, hết hạn thì tính từ hôm nay.
+function plan_extend($until, $days) {
+    $from = ($until !== '' && $until >= today()) ? $until : today();
+    $d = new DateTime($from, new DateTimeZone('Asia/Ho_Chi_Minh'));
+    $d->modify("+$days days");
+    return $d->format('Y-m-d');
+}
+
+// Số điện thoại Việt Nam về dạng 0xxxxxxxxx; sai định dạng trả về ''.
+function normalize_phone($p) {
+    $p = preg_replace('/[\s.\-()]/', '', (string)$p);
+    if (strpos($p, '+84') === 0) $p = '0' . substr($p, 3);
+    elseif (preg_match('/^84\d{9}$/', $p)) $p = '0' . substr($p, 2);
+    return preg_match('/^0[35789]\d{8}$/', $p) ? $p : '';
+}
+
 function current_user() {
     $u = $_SESSION['user'] ?? null;
     if (!$u) return null;
     if ($u === cfg('admin_username')) {
-        return ['username' => $u, 'name' => 'Quản trị', 'is_admin' => true, 'daily_limit' => (int)cfg('admin_daily_limit')];
+        return ['username' => $u, 'name' => 'Quản trị', 'is_admin' => true, 'plan' => 'admin', 'plan_until' => '', 'daily_limit' => (int)cfg('admin_daily_limit')];
     }
     $users = store_read('users');
     $rec = $users[$u] ?? null;
     if (!$rec || !empty($rec['disabled'])) { $_SESSION = []; return null; }
-    return ['username' => $u, 'name' => $rec['name'] ?: $u, 'is_admin' => false, 'daily_limit' => (int)$rec['daily_limit']];
+    return ['username' => $u, 'name' => ($rec['name'] ?? '') ?: $u, 'is_admin' => false] + plan_of($rec);
 }
 
 function require_user() {
@@ -137,6 +166,23 @@ function usage_add($username) {
         foreach (array_keys($u) as $day) if ($day !== $t) unset($u[$day]); // chỉ giữ hôm nay
         $u[$t][$username] = (int)($u[$t][$username] ?? 0) + 1;
         return $u[$t][$username];
+    });
+}
+
+// Địa chỉ thật của người dùng. Web chạy sau Cloudflare nên REMOTE_ADDR chỉ là máy của Cloudflare.
+function client_ip() {
+    $cf = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
+    if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP)) return $cf;
+    return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+}
+
+// Đếm số tài khoản đã đăng ký từ một địa chỉ trong hôm nay ($add = true để cộng thêm 1).
+function register_guard($ip, $add = false) {
+    return store_update('register_attempts', function (&$a) use ($ip, $add) {
+        $t = today();
+        foreach (array_keys($a) as $day) if ($day !== $t) unset($a[$day]);
+        if ($add) $a[$t][$ip] = (int)($a[$t][$ip] ?? 0) + 1;
+        return (int)($a[$t][$ip] ?? 0);
     });
 }
 

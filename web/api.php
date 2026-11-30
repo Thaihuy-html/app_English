@@ -23,8 +23,18 @@ function me_payload($u) {
         'name' => $u['name'],
         'is_admin' => $u['is_admin'],
         'daily_limit' => $u['daily_limit'],
+        'plan' => $u['plan'],
+        'plan_until' => $u['plan_until'],
         'used_today' => usage_today($u['username']),
+        'shop' => shop_info(),
     ];
+}
+
+function username_in($v) {
+    $name = strtolower(str_in($v, 40));
+    if (!preg_match('/^[a-z0-9._-]{3,40}$/', $name)) fail(400, 'Tên đăng nhập 3–40 ký tự, chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới.');
+    if ($name === strtolower((string)cfg('admin_username'))) fail(400, 'Tên đăng nhập này đã có người dùng.');
+    return $name;
 }
 
 // Lấy và kiểm tra tình huống người dùng gửi lên. Lời nhắc hệ thống luôn do máy chủ tạo,
@@ -52,6 +62,9 @@ function level_in() {
 function check_quota($u) {
     $used = usage_today($u['username']);
     if ($used >= $u['daily_limit']) {
+        if ($u['plan'] === 'free') {
+            fail(429, "Bạn đã dùng hết {$u['daily_limit']} lượt miễn phí hôm nay. Mua gói tháng để có " . paid_limit() . " lượt mỗi ngày.");
+        }
         fail(429, "Bạn đã dùng hết {$u['daily_limit']} lượt hôm nay. Ngày mai quay lại nhé!");
     }
 }
@@ -63,7 +76,7 @@ case 'GET me':
     respond(['user' => $u ? me_payload($u) : null]);
 
 case 'POST login':
-    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    $ip = client_ip();
     if (login_guard($ip) >= 10) fail(429, 'Bạn nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.');
     $name = str_in(body()['username'] ?? '', 60);
     $pass = (string)(body()['password'] ?? '');
@@ -77,6 +90,29 @@ case 'POST login':
     }
     if (!$ok) { login_guard($ip, true); fail(401, 'Sai tên đăng nhập hoặc mật khẩu.'); }
     login_guard($ip, false);
+    session_regenerate_id(true);
+    $_SESSION['user'] = $name;
+    respond(['user' => me_payload(current_user())]);
+
+case 'POST register':
+    $ip = client_ip();
+    if (register_guard($ip) >= 3) fail(429, 'Bạn đã tạo nhiều tài khoản hôm nay. Hãy thử lại vào ngày mai.');
+    $b = body();
+    $name = username_in($b['username'] ?? '');
+    $phone = normalize_phone($b['phone'] ?? '');
+    if ($phone === '') fail(400, 'Số điện thoại chưa đúng. Nhập 10 số, ví dụ 0912345678.');
+    $pass = (string)($b['password'] ?? '');
+    if (strlen($pass) < 6) fail(400, 'Mật khẩu cần ít nhất 6 ký tự.');
+    if (strlen($pass) > 200) fail(400, 'Mật khẩu quá dài.');
+    $err = store_update('users', function (&$users) use ($name, $phone, $pass) {
+        if (isset($users[$name])) return 'Tên đăng nhập này đã có người dùng. Hãy chọn tên khác.';
+        foreach ($users as $r) if (($r['phone'] ?? '') === $phone) return 'Số điện thoại này đã đăng ký tài khoản. Hãy đăng nhập, hoặc nhắn quản trị viên nếu quên mật khẩu.';
+        $users[$name] = ['name' => '', 'phone' => $phone, 'hash' => password_hash($pass, PASSWORD_DEFAULT),
+                         'plan_until' => '', 'disabled' => false, 'created' => date('Y-m-d'), 'created_at' => time()];
+        return null;
+    });
+    if ($err) fail(400, $err);
+    register_guard($ip, true);
     session_regenerate_id(true);
     $_SESSION['user'] = $name;
     respond(['user' => me_payload(current_user())]);
@@ -199,34 +235,56 @@ case 'GET users':
         $out[] = [
             'username' => $name,
             'name' => $r['name'] ?? '',
-            'daily_limit' => (int)$r['daily_limit'],
+            'phone' => $r['phone'] ?? '',
             'disabled' => !empty($r['disabled']),
             'created' => $r['created'] ?? '',
+            'created_at' => (int)($r['created_at'] ?? 0),
             'used_today' => (int)($usage[$name] ?? 0),
-        ];
+        ] + plan_of($r);
     }
-    respond(['users' => $out, 'default_daily_limit' => (int)cfg('default_daily_limit')]);
+    // Người mới nhất lên đầu
+    usort($out, function ($a, $b) { return [$b['created'], $b['created_at']] <=> [$a['created'], $a['created_at']]; });
+    respond(['users' => $out, 'shop' => shop_info(), 'today' => today()]);
 
 case 'POST user_save':
     require_admin();
     $b = body();
-    $name = strtolower(str_in($b['username'] ?? '', 40));
-    if (!preg_match('/^[a-z0-9._-]{3,40}$/', $name)) fail(400, 'Tên đăng nhập 3–40 ký tự, chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới.');
-    if ($name === strtolower((string)cfg('admin_username'))) fail(400, 'Tên này trùng với tài khoản quản trị.');
+    $name = username_in($b['username'] ?? '');
     $pass = (string)($b['password'] ?? '');
     $isNew = !isset(store_read('users')[$name]);
     if ($isNew && strlen($pass) < 6) fail(400, 'Mật khẩu cần ít nhất 6 ký tự.');
     if ($pass !== '' && strlen($pass) < 6) fail(400, 'Mật khẩu cần ít nhất 6 ký tự.');
-    $limit = max(1, min(1000, (int)($b['daily_limit'] ?? cfg('default_daily_limit'))));
-    store_update('users', function (&$users) use ($name, $b, $pass, $limit) {
-        $r = $users[$name] ?? ['created' => date('Y-m-d')];
+    $phoneIn = trim((string)($b['phone'] ?? ''));
+    $phone = $phoneIn === '' ? '' : normalize_phone($phoneIn);
+    if ($phoneIn !== '' && $phone === '') fail(400, 'Số điện thoại chưa đúng. Nhập 10 số, ví dụ 0912345678.');
+    $until = trim((string)($b['plan_until'] ?? ''));
+    if ($until !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $until)) fail(400, 'Ngày hết hạn gói không hợp lệ.');
+    $err = store_update('users', function (&$users) use ($name, $b, $pass, $phone, $until) {
+        foreach ($users as $n => $r) if ($n !== $name && $phone !== '' && ($r['phone'] ?? '') === $phone) return "Số điện thoại này đã thuộc tài khoản $n.";
+        $r = $users[$name] ?? ['created' => date('Y-m-d'), 'created_at' => time()];
         $r['name'] = str_in($b['name'] ?? '', 80);
-        $r['daily_limit'] = $limit;
+        $r['phone'] = $phone;
+        $r['plan_until'] = $until;
+        unset($r['daily_limit']); // bỏ số lượt riêng kiểu cũ: số lượt giờ theo gói
         $r['disabled'] = !empty($b['disabled']);
         if ($pass !== '') $r['hash'] = password_hash($pass, PASSWORD_DEFAULT);
         $users[$name] = $r;
+        return null;
     });
+    if ($err) fail(400, $err);
     respond(['ok' => true, 'created' => $isNew]);
+
+// Gia hạn gói tháng thêm 30 ngày (nối tiếp nếu còn hạn)
+case 'POST user_extend':
+    require_admin();
+    $name = strtolower(str_in(body()['username'] ?? '', 40));
+    $until = store_update('users', function (&$users) use ($name) {
+        if (!isset($users[$name])) return null;
+        $users[$name]['plan_until'] = plan_extend((string)($users[$name]['plan_until'] ?? ''), shop_info()['days']);
+        return $users[$name]['plan_until'];
+    });
+    if (!$until) fail(404, 'Không tìm thấy tài khoản.');
+    respond(['ok' => true, 'plan_until' => $until]);
 
 case 'POST user_delete':
     require_admin();

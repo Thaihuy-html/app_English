@@ -1,6 +1,6 @@
 # Cài RolePlay English lên hosting Mắt Bão
 
-Bản web có đăng nhập. Bạn cấp tài khoản cho từng người, họ đăng nhập rồi luyện nói. Phần AI dùng API key của bạn, và mỗi người bị giới hạn số lượt mỗi ngày.
+Bản web có đăng nhập. Người dùng tự đăng ký (tên, số điện thoại, mật khẩu) và được 10 lượt miễn phí mỗi ngày; muốn nhiều hơn thì mua gói tháng (100 lượt/ngày), bạn bật gói trong trang quản trị. Phần AI dùng API key của bạn.
 
 ## Cần chuẩn bị
 1. **Hosting Linux có PHP 7.4 trở lên.** Hầu hết gói hosting Linux của Mắt Bão đều đáp ứng. Gói Windows hosting thì không dùng được.
@@ -22,14 +22,15 @@ Bản web có đăng nhập. Bạn cấp tài khoản cho từng người, họ 
 5. **Tạo file cấu hình:** đổi tên `config.sample.php` thành `config.php`, rồi bấm **Edit** và sửa:
    - `anthropic_api_key`: dán API key.
    - `admin_password`: đặt mật khẩu quản trị thật mạnh, có thể đổi luôn `admin_username`.
-   - `default_daily_limit`: số lượt mỗi ngày mặc định cho mỗi người (mặc định 60).
+   - `free_daily_limit`, `paid_daily_limit`: số lượt mỗi ngày của gói miễn phí (10) và gói tháng (100).
+   - `plan_price`, `admin_phone`: giá gói tháng và số điện thoại/Zalo hiện trong hộp "Mua thêm lượt".
    - Bấm **Save**.
 6. **Cấp quyền ghi cho thư mục `data/`:** bấm chuột phải vào `data`, chọn **Permissions** (hoặc Change Permissions) và đặt **755**. Nếu sau này tạo tài khoản báo lỗi ghi file, đổi thành **775**.
 7. **Kiểm tra PHP:** trong cPanel, mở **Select PHP Version** (hoặc PHP Selector) và chọn **PHP 8.x**. Đảm bảo extension **curl** đã bật (thường bật sẵn).
 
 ## Dùng thử
 1. Mở `https://tenmien-cua-ban/` (hoặc `/hoc/`) và đăng nhập bằng tài khoản quản trị vừa đặt.
-2. Bấm **Quản trị** ở góc trên, rồi tạo tài khoản cho từng người: tên đăng nhập, mật khẩu, số lượt mỗi ngày.
+2. Người dùng tự đăng ký ở trang đầu. Khi có người mua gói tháng, bấm **Quản trị** ở góc trên, tìm tên hoặc số điện thoại rồi bấm **+30 ngày**. Bạn cũng có thể tự tạo tài khoản cho ai đó ở form phía trên.
 3. Gửi cho họ địa chỉ trang, tên đăng nhập và mật khẩu.
 4. Người dùng nên dùng **Chrome hoặc Edge trên máy tính**. Lần đầu bấm 🎤, trình duyệt hỏi quyền micro, chọn **Cho phép**.
 

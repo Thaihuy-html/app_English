@@ -25,9 +25,12 @@ return [
     'admin_username' => 'admin',
     'admin_password' => 'DOI-MAT-KHAU-NAY',
 
-    // Số lượt gửi tối đa mỗi ngày cho một tài khoản mới (mỗi câu nói = 1 lượt, chấm điểm = 1 lượt).
-    // Có thể chỉnh riêng cho từng người trong trang quản trị.
-    'default_daily_limit' => 60,
+    // Gói dùng (mỗi câu nói = 1 lượt, chấm điểm = 1 lượt). Người dùng tự đăng ký được gói miễn phí;
+    // gói tháng do quản trị viên bật trong trang quản trị (nút "+30 ngày") sau khi nhận tiền.
+    'free_daily_limit' => 10,
+    'paid_daily_limit' => 100,
+    'plan_price' => 200000,          // giá gói tháng (đồng), hiện trong hộp "Mua thêm lượt"
+    'admin_phone' => '0937456203',   // số điện thoại / Zalo để người dùng liên hệ mua gói
 
     // Số lượt tối đa mỗi ngày của tài khoản quản trị.
     'admin_daily_limit' => 300,

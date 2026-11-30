@@ -15,8 +15,13 @@ async function api(action, data) {
   try { r = await fetch(`api.php?action=${action}`, opt); }
   catch { throw new Error("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && action !== "login") { showLogin(); throw new Error("Phiên đăng nhập đã hết, hãy đăng nhập lại."); }
-  if (!r.ok) throw new Error(j.error || `Máy chủ báo lỗi ${r.status}.`);
+  if (r.status === 401 && action !== "login" && action !== "register") { showLogin(); throw new Error("Phiên đăng nhập đã hết, hãy đăng nhập lại."); }
+  if (!r.ok) {
+    const err = new Error(j.error || `Máy chủ báo lỗi ${r.status}.`); err.status = r.status;
+    // Hết lượt miễn phí: mời mua gói tháng
+    if (r.status === 429 && state.user?.plan === "free") setTimeout(openBuy, 300);
+    throw err;
+  }
   return j;
 }
 function parseJson(text) {
@@ -46,24 +51,76 @@ function closePanel() {
 }
 $("panelBtn").onclick = () => ($("rail").classList.contains("open") ? closePanel() : openPanel());
 $("railClose").onclick = $("railBackdrop").onclick = closePanel;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePanel(); $("fbModal").hidden = true; } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePanel(); $("fbModal").hidden = true; $("buyModal").hidden = true; } });
 function showLogin() {
   stopMic(); stopSpeaking();
-  state.user = null; $("userBar").hidden = true; show("loginView");
-  setTimeout(() => $("loginUser").focus(), 0);
+  state.user = null; $("userBar").hidden = true; $("buyModal").hidden = true; show("loginView");
+  authTab(false);
 }
 function setUser(u) {
   state.user = u;
   $("userBar").hidden = false;
   $("userName").textContent = u.name || u.username;
   $("adminLink").hidden = !u.is_admin;
+  $("buyBtn").hidden = u.plan !== "free";
   updateQuota(u.used_today, u.daily_limit);
 }
+const dmy = (ymd) => (ymd ? ymd.split("-").reverse().join("/") : "");
 function updateQuota(used, limit) {
-  if (!state.user) return;
-  state.user.used_today = used; state.user.daily_limit = limit;
-  $("quota").innerHTML = `<span class="q-l">Hôm nay: </span>${Number(used)}/${Number(limit)} lượt`;
+  const u = state.user;
+  if (!u) return;
+  u.used_today = used; u.daily_limit = limit;
+  const left = Math.max(0, Number(limit) - Number(used));
+  const tag = u.plan === "paid" ? `<span class="plan-tag" title="Gói tháng đến hết ngày ${dmy(u.plan_until)}">Gói tháng · đến ${dmy(u.plan_until).slice(0, 5)}</span>`
+    : u.plan === "free" ? '<span class="plan-tag free">Miễn phí</span>' : "";
+  $("quota").innerHTML = `${tag}<span class="q-l">Hôm nay: </span>${Number(used)}/${Number(limit)} lượt`;
+  $("quota").classList.toggle("low", u.plan === "free" && left <= 2);
 }
+
+// ---------- Mua gói tháng ----------
+function openBuy() {
+  const u = state.user; if (!u) return;
+  const shop = u.shop || { phone: "0937456203", price: 200000, days: 30, free_limit: 10, paid_limit: 100 };
+  const price = Number(shop.price).toLocaleString("vi-VN") + "đ";
+  $("planFree").textContent = shop.free_limit; $("planPaid").textContent = shop.paid_limit;
+  $("planPrice").textContent = price;
+  const left = Math.max(0, u.daily_limit - u.used_today);
+  $("buyLead").textContent = left === 0
+    ? `Bạn đã dùng hết ${u.daily_limit} lượt miễn phí hôm nay. Mua gói tháng để nói tiếp ngay, ${shop.paid_limit} lượt mỗi ngày.`
+    : `Tài khoản miễn phí có ${shop.free_limit} lượt mỗi ngày. Gói tháng cho bạn ${shop.paid_limit} lượt mỗi ngày trong ${shop.days} ngày, chỉ ${price}.`;
+  $("buyPhone").textContent = shop.phone;
+  $("buyUser").textContent = u.username;
+  $("buyCall").href = `tel:${shop.phone}`;
+  $("buyZalo").href = `https://zalo.me/${shop.phone}`;
+  $("copyUser").textContent = "Chép";
+  $("buyModal").hidden = false;
+}
+$("buyBtn").onclick = openBuy;
+$("buyClose").onclick = () => ($("buyModal").hidden = true);
+$("buyModal").onclick = (e) => { if (e.target === $("buyModal")) $("buyModal").hidden = true; };
+$("copyUser").onclick = async () => {
+  try { await navigator.clipboard.writeText(state.user.username); $("copyUser").textContent = "Đã chép"; }
+  catch { $("copyUser").textContent = state.user.username; }
+};
+
+// ---------- Đăng nhập / đăng ký ----------
+function authTab(reg) {
+  $("tabLogin").setAttribute("aria-selected", String(!reg)); $("tabRegister").setAttribute("aria-selected", String(reg));
+  $("loginForm").hidden = reg; $("registerForm").hidden = !reg;
+  setTimeout(() => $(reg ? "regUser" : "loginUser").focus(), 0);
+}
+$("tabLogin").onclick = () => authTab(false);
+$("tabRegister").onclick = () => authTab(true);
+$("registerForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("regErr").textContent = ""; $("regBtn").disabled = true;
+  try {
+    const { user } = await api("register", { username: $("regUser").value.trim(), phone: $("regPhone").value.trim(), password: $("regPass").value });
+    $("regPass").value = "";
+    setUser(user); show("homeView");
+  } catch (err) { $("regErr").textContent = err.message; }
+  finally { $("regBtn").disabled = false; }
+};
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault();
   $("loginErr").textContent = ""; $("loginBtn").disabled = true;

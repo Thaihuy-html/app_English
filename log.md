@@ -222,7 +222,21 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Đã kiểm tra:** chụp bằng Playwright bản claude.ai (sáng/tối, 390px và 1280px, hội thoại tình huống du lịch, hộp chấm điểm): không lỗi, không cuộn ngang. Trang web thật đã có "10 tình huống" và file tình huống mới.
 - **Chưa thử trò chuyện thật** với tình huống du lịch (bước gọi AI bằng tài khoản quản trị bị chặn quyền). Nên thử một lượt trên web và trong claude.ai.
 
+### 23. Bán gói: tự đăng ký miễn phí 10 lượt/ngày, gói tháng 200k = 100 lượt/ngày (2026-11-30)
+- **Đăng ký:** thẻ Đăng nhập / Đăng ký trên trang đầu. Đăng ký cần tên đăng nhập, số điện thoại (chuẩn hoá về 0xxxxxxxxx, nhận cả +84), mật khẩu ≥ 6 ký tự; xong tự đăng nhập. Mỗi SĐT 1 tài khoản; mỗi địa chỉ mạng tối đa 3 tài khoản/ngày (`data/register_attempts.php`).
+- **Gói:** miễn phí 10 lượt/ngày; gói tháng 100 lượt/ngày đến hết ngày `plan_until` (giờ VN), hết hạn tự về miễn phí. Admin vẫn 300. Bỏ số lượt riêng từng người (`daily_limit` cũ bị bỏ qua) → **mọi tài khoản cũ về gói miễn phí**.
+- **Mua thêm lượt:** người dùng miễn phí thấy nút vàng "Mua thêm lượt"; hết lượt thì hộp mua tự mở. Hộp hiện so sánh 10 / 100 lượt, giá 200.000đ, 3 bước (nhắn Zalo/gọi 0937456203, gửi tên đăng nhập có nút Chép, chuyển khoản), nút **Nhắn Zalo** (zalo.me/0937456203) và **Gọi**.
+- **Quản trị:** bảng có SĐT (bấm để mở Zalo), gói (Miễn phí / Tháng đến … / Hết hạn …), lượt hôm nay; người mới lên đầu; ô tìm theo tên/SĐT; dòng tổng (số tài khoản, số đang trả phí, số đăng ký hôm nay). Nút **"+30 ngày"**: còn hạn thì cộng nối tiếp, hết hạn thì tính từ hôm nay. Form sửa: SĐT, mật khẩu, ngày hết hạn gói (trống = miễn phí), tên hiển thị, khoá.
+- **API mới:** `POST register`, `POST user_extend`; `me` trả thêm `plan`, `plan_until`, `shop`. Cấu hình (mặc định trong code, không cần sửa `config.php`): `free_daily_limit` 10, `paid_daily_limit` 100, `plan_price` 200000, `admin_phone` '0937456203'. `default_daily_limit` không còn dùng.
+- **Sửa lỗi cũ:** web chạy sau Cloudflare nên máy chủ chỉ thấy IP của Cloudflare → chống dò mật khẩu có thể khoá nhầm nhiều người. Nay đọc `CF-Connecting-IP` (`client_ip()`).
+- **Sửa phông dự phòng:** Georgia hiển thị dấu tiếng Việt bị vỡ ("tiê ́ng") khi Fraunces chưa tải xong → đổi sang Times New Roman (cả bản web và bản claude.ai, bản claude.ai đã build lại nhưng **chưa publish**).
+- **Đã kiểm tra trên máy (PHP 8.2, máy chủ thử):** đăng ký đúng/sai (trùng SĐT, trùng tên, SĐT sai, tên admin, mật khẩu ngắn), giới hạn 3 tài khoản/IP, hết 10 lượt → 429 + hộp mua, +30 ngày hai lần (30/12 → 29/01), đặt ngày quá khứ → về miễn phí, người thường gọi `user_extend` → 403, tài khoản cũ → 10 lượt. Chụp màn hình điện thoại/máy tính, sáng/tối: không lỗi, không cuộn ngang.
+- **Đưa lên:** `?v=202611302100`; sao lưu bản cũ và dữ liệu ở `~/bak-dangky-202611301737/`. Trên trang thật đã thử các bước không tạo tài khoản (SĐT sai, tên admin, `user_extend` khi chưa đăng nhập). **Chưa đăng ký thử tài khoản thật** trên english.ezsolar.vn.
+- Giới hạn đã biết: ai gọi thẳng vào máy chủ (không qua Cloudflare) có thể giả `CF-Connecting-IP` để lách giới hạn 3 tài khoản/ngày; vẫn bị chặn 1 SĐT/1 tài khoản.
+
 ## Cách vận hành
+- **Bán gói tháng:** khách nhắn Zalo + chuyển 200k → vào **Quản trị**, tìm tên hoặc SĐT, bấm **+30 ngày**. Sửa nhầm thì bấm **Sửa** và chỉnh ngày "Gói tháng đến hết ngày".
+- **Đổi giá / số lượt / SĐT liên hệ:** thêm vào `config.php` các dòng `'plan_price' => 200000, 'free_daily_limit' => 10, 'paid_daily_limit' => 100, 'admin_phone' => '0937456203',`.
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.
 - **Đổi Gemini key:** mở Terminal trong 1Panel, chạy lần lượt:
