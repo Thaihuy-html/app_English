@@ -246,6 +246,13 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Số điện thoại ghi thẳng trong `index.html` (trang chưa đăng nhập chưa đọc được cấu hình); nếu đổi số thì sửa cả `index.html` và `admin_phone` trong `config.php`.
 - Kiểm tra: chụp 360px, 390px, 1280px, không cuộn ngang. Đã đưa lên (`?v=202611302300`).
 
+### 26. Thêm tình huống "Đi khám nha sĩ" 🦷 (2026-11-30)
+- AI là Dr. Kim, nha sĩ ở một phòng khám tại Seattle; người học bị đau răng vài ngày, đến khám.
+- 4 nhiệm vụ: mô tả chỗ đau răng; nói mức độ đau, ê buốt khi nào; hỏi cách điều trị và chi phí; đặt lịch hẹn tái khám.
+- 10 từ/cụm từ: toothache, cavity / filling, sensitive to cold / hot, my gums are bleeding, check-up / cleaning, wisdom tooth, numb / anesthetic, X-ray, Will it hurt?, follow-up appointment. 6 câu mẫu cho chế độ demo.
+- Số tình huống 11 → **12** (trang web, GitHub Pages). Bản web `?v=202611302330` đã đưa lên; artifact claude.ai phiên bản 13; gói zip đóng lại.
+- **Đã kiểm tra:** file tình huống chạy được (12 tình huống), trang thật hiện "12 tình huống" và tải được tình huống mới. Chưa trò chuyện thật với tình huống này.
+
 ## Cách vận hành
 - **Bán gói tháng:** khách nhắn Zalo + chuyển 200k → vào **Quản trị**, tìm tên hoặc SĐT, bấm **+30 ngày**. Sửa nhầm thì bấm **Sửa** và chỉnh ngày "Gói tháng đến hết ngày".
 - **Đổi giá / số lượt / SĐT liên hệ:** thêm vào `config.php` các dòng `'plan_price' => 200000, 'free_daily_limit' => 10, 'paid_daily_limit' => 100, 'admin_phone' => '0937456203',`.

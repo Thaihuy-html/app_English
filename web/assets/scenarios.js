@@ -162,5 +162,21 @@ const SCENARIOS = [
       { en: "Your total is 38 dollars and 50 cents. Do you have a loyalty card? And do you need a bag?", vi: "Tổng cộng 38 đô 50. Bạn có thẻ thành viên không? Bạn có cần túi không?", s: ["No card. I brought my own bag.", "Yes, here's my card. Can I pay by card?"] },
       { en: "All done! Here's your receipt. Have a great day!", vi: "Xong rồi! Hoá đơn của bạn đây. Chúc bạn một ngày tốt lành!", s: ["Thank you, you too!", "Thanks for your help!"] }
     ]
+  },
+  {
+    id: "dentist", emoji: "🦷", title: "Đi khám nha sĩ",
+    desc: "Bạn bị đau răng và đến phòng khám nha khoa: mô tả chỗ đau, nghe nha sĩ giải thích, hỏi chi phí và hẹn lịch.",
+    aiRole: "Nha sĩ (Dr. Kim)", userRole: "Bệnh nhân",
+    setting: "A dental clinic in Seattle. The AI is Dr. Kim, a gentle and patient dentist. The user is a patient who has had a toothache for a few days and has come for a check-up. The dentist asks about the pain, examines the teeth, explains the problem (for example a cavity that needs a filling), and talks about cost and the next appointment.",
+    goals: ["Mô tả chỗ đau răng", "Nói mức độ đau, ê buốt khi nào", "Hỏi về cách điều trị và chi phí", "Đặt lịch hẹn tái khám"],
+    vocab: ["toothache", "cavity / filling", "sensitive to cold / hot", "my gums are bleeding", "check-up / cleaning", "wisdom tooth", "numb / anesthetic", "X-ray", "Will it hurt?", "follow-up appointment"],
+    demo: [
+      { en: "Hello, please have a seat. What brings you in today?", vi: "Xin chào, mời bạn ngồi. Hôm nay bạn đến khám vì sao?", s: ["I have a toothache on the left side.", "One of my teeth hurts when I eat."] },
+      { en: "I'm sorry to hear that. How long has it been hurting? Is it sensitive to hot or cold?", vi: "Tiếc quá. Bạn đau bao lâu rồi? Răng có ê khi ăn đồ nóng hay lạnh không?", s: ["About three days. It hurts when I drink cold water.", "Since last week. It hurts at night."] },
+      { en: "Let me take a look. Open wide, please... I can see a small cavity. We'll take an X-ray to check.", vi: "Để tôi xem. Bạn há miệng to nhé... Tôi thấy một lỗ sâu nhỏ. Chúng ta sẽ chụp X-quang để kiểm tra.", s: ["Is it serious?", "What do I need to do?"] },
+      { en: "Don't worry, it's not serious. You need a filling. I'll numb the area first, so it won't hurt.", vi: "Đừng lo, không nghiêm trọng. Bạn cần trám răng. Tôi sẽ gây tê trước nên sẽ không đau.", s: ["How much does a filling cost?", "How long will it take?"] },
+      { en: "It's about 150 dollars and takes around 30 minutes. We can do it today or book another day.", vi: "Khoảng 150 đô và mất khoảng 30 phút. Chúng ta có thể làm hôm nay hoặc hẹn ngày khác.", s: ["Let's do it today, please.", "Can I book an appointment for next week?"] },
+      { en: "Sure. Please brush twice a day and come back in six months for a check-up and cleaning.", vi: "Được. Bạn nhớ đánh răng hai lần mỗi ngày và quay lại sau sáu tháng để khám và cạo vôi răng nhé.", s: ["Thank you, doctor.", "Thanks! See you in six months."] }
+    ]
   }
 ];
