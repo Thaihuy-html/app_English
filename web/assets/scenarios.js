@@ -130,5 +130,21 @@ const SCENARIOS = [
       { en: "That sounds interesting! What do you like to do in your free time?", vi: "Nghe thú vị đấy! Bạn thích làm gì lúc rảnh?", s: ["I love traveling and photography.", "I usually play badminton and watch movies."] },
       { en: "Me too! It was really nice talking to you. Let's keep in touch!", vi: "Mình cũng vậy! Rất vui được nói chuyện với bạn. Giữ liên lạc nhé!", s: ["Sure! Can I have your Instagram?", "Definitely. Enjoy the party!"] }
     ]
+  },
+  {
+    id: "travel", emoji: "🧳", title: "Đặt tour du lịch",
+    desc: "Bạn đi du lịch Sydney, ghé quầy thông tin du lịch để hỏi điểm tham quan và đặt một tour trong ngày.",
+    aiRole: "Nhân viên tư vấn tour (Chloe)", userRole: "Khách du lịch",
+    setting: "A tourist information centre in Sydney, Australia. The AI is Chloe, a cheerful travel agent who sells day tours (Blue Mountains, harbour cruise, Bondi Beach walk, city tour). The user is a tourist visiting Sydney for a few days who wants to find out what to see and book a tour.",
+    goals: ["Hỏi điểm tham quan / tour nên đi", "Hỏi lịch trình và giờ đón", "Hỏi giá và những gì đã bao gồm", "Đặt tour và thanh toán"],
+    vocab: ["sightseeing", "a day trip", "itinerary", "pick-up / drop-off", "What's included?", "entrance fee", "guided tour", "book / make a reservation", "Is there a discount?", "Do I need to bring anything?"],
+    demo: [
+      { en: "Hi there, welcome to Sydney! How can I help you today?", vi: "Xin chào, chào mừng đến Sydney! Hôm nay tôi giúp gì được cho bạn?", s: ["I'm here for three days. What should I see?", "Do you have any day trips?"] },
+      { en: "Our most popular day trip is the Blue Mountains tour. You'll see waterfalls, the Three Sisters and a wildlife park.", vi: "Tour trong ngày được chọn nhiều nhất là Blue Mountains. Bạn sẽ thấy thác nước, núi Ba Chị Em và một công viên động vật hoang dã.", s: ["That sounds great! What's the itinerary?", "Is there something closer to the city?"] },
+      { en: "We pick you up from your hotel at 7:30 a.m. and drop you off at about 6 p.m.", vi: "Chúng tôi đón bạn ở khách sạn lúc 7 giờ 30 sáng và đưa về khoảng 6 giờ chiều.", s: ["How much is it?", "Is lunch included?"] },
+      { en: "It's 150 dollars per person. That includes lunch, entrance fees and an English-speaking guide.", vi: "Giá 150 đô mỗi người, đã gồm bữa trưa, vé vào cửa và hướng dẫn viên nói tiếng Anh.", s: ["Is there a discount for students?", "OK, I'd like to book it for tomorrow."] },
+      { en: "Great! Can I have your name and hotel, please? You can pay by card or cash.", vi: "Tuyệt! Cho tôi xin tên và khách sạn của bạn nhé. Bạn có thể trả bằng thẻ hoặc tiền mặt.", s: ["My name is Minh, I'm staying at the Park Hotel.", "By card, please. Do I need to bring anything?"] },
+      { en: "You're all booked! Bring comfortable shoes and a jacket — it gets cold in the mountains. Enjoy your trip!", vi: "Bạn đã đặt xong! Nhớ mang giày thoải mái và áo khoác — trên núi trời lạnh đấy. Chúc chuyến đi vui vẻ!", s: ["Thank you so much!", "Thanks! See you tomorrow."] }
+    ]
   }
 ];

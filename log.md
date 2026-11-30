@@ -211,6 +211,17 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Chưa thử trên iPhone thật** sau khi đổi giao diện.
 - Phông viết tay Caveat hiển thị tiếng Việt có dấu hơi nguệch ngoạc; nếu khó đọc thì đổi các chỗ đó sang chữ thường màu đỏ.
 
+### 22. Thêm tình huống "Đặt tour du lịch" 🧳 và giao diện mới cho bản claude.ai (2026-11-30)
+- **Tình huống mới:** AI là Chloe, nhân viên quầy thông tin du lịch ở Sydney; người học là khách du lịch muốn hỏi điểm tham quan và đặt tour trong ngày (Blue Mountains, du thuyền, Bondi…).
+  - 4 nhiệm vụ: hỏi điểm/tour nên đi; hỏi lịch trình và giờ đón; hỏi giá và những gì đã bao gồm; đặt tour và thanh toán.
+  - 10 từ/cụm từ: sightseeing, a day trip, itinerary, pick-up / drop-off, What's included?, entrance fee, guided tour, book / make a reservation, Is there a discount?, Do I need to bring anything?
+  - 6 câu mẫu cho chế độ demo.
+  - Thêm vào `scenarios.js`, chép sang `web/assets/scenarios.js`. Số tình huống 9 → **10** trên trang web, trang giới thiệu GitHub Pages (thêm dòng 🧳). `api.html` dùng chung `scenarios.js` nên tự có.
+- **Bản claude.ai:** đổi `pro/src/head.html` sang giao diện "vở học trò" (cùng màu, phông, kiểu thẻ với bản web; nền tối theo cả `prefers-color-scheme` và `data-theme`). `app-pro.js` chỉ đổi phần hiển thị lời sửa lỗi sang kiểu bút đỏ (`note fix/good/sys`). Thêm `[hidden]{display:none!important}`. Build lại và cập nhật artifact (phiên bản 10, giữ capability `sample`, `tts`, `dictation`).
+- Bản web: `?v=202611301700`, đưa `index.html`, `admin.html`, `assets/scenarios.js` lên máy chủ. Gói `dist/roleplay-web.zip` đã đóng lại.
+- **Đã kiểm tra:** chụp bằng Playwright bản claude.ai (sáng/tối, 390px và 1280px, hội thoại tình huống du lịch, hộp chấm điểm): không lỗi, không cuộn ngang. Trang web thật đã có "10 tình huống" và file tình huống mới.
+- **Chưa thử trò chuyện thật** với tình huống du lịch (bước gọi AI bằng tài khoản quản trị bị chặn quyền). Nên thử một lượt trên web và trong claude.ai.
+
 ## Cách vận hành
 
 - **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.

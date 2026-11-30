@@ -96,9 +96,9 @@ function addMsg(who, text, vi) {
 function addNote(parent, c) {
   if (!c) return;
   const n = document.createElement("div");
-  if (c.system) { n.className = "note"; n.innerHTML = `<b>Lưu ý</b>${esc(c.system)}`; }
-  else if (c.ok) { n.className = "note good"; n.innerHTML = `<b>✅ Tốt lắm!</b>${esc(c.explanation_vi)}`; }
-  else { n.className = "note"; n.innerHTML = `<b>✏️ Nên nói: “${esc(c.corrected)}”</b>${esc(c.explanation_vi)}`; }
+  if (c.system) { n.className = "note sys"; n.innerHTML = `<b>Lưu ý</b>${esc(c.system)}`; }
+  else if (c.ok) { n.className = "note good"; n.innerHTML = `<span class="pen-label">Chuẩn rồi!</span> ${esc(c.explanation_vi)}`; }
+  else { n.className = "note fix"; n.innerHTML = `<span class="pen-label">Nên nói</span><span class="better">${esc(c.corrected)}</span><span class="why">${esc(c.explanation_vi)}</span>`; }
   if (parent) parent.appendChild(n); else post(n);
   reveal(parent || n);
 }
