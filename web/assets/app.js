@@ -181,10 +181,17 @@ $("loginView").addEventListener("click", (e) => {
   const eye = e.target.closest(".pass-eye");
   if (eye) { const i = eye.previousElementSibling; i.type = i.type === "password" ? "text" : "password"; eye.setAttribute("aria-label", i.type === "password" ? "Hiện mật khẩu" : "Ẩn mật khẩu"); }
 });
+// Mở từ email "Gia hạn ngay" (?buy=1): vào xong thì mở luôn hộp Mua gói
+let wantBuy = new URLSearchParams(location.search).has("buy");
+function buyIfAsked() {
+  if (!wantBuy) return;
+  wantBuy = false; history.replaceState(null, "", location.pathname);
+  openBuy();
+}
 async function afterAuth(res) {
   epToken.set(res.token);
   $("loginPass").value = $("regPass").value = "";
-  try { await loadMe(); show("homeView"); }
+  try { await loadMe(); show("homeView"); buyIfAsked(); }
   catch (err) { $("authErr").textContent = err.message; }
 }
 // Gửi form: khoá nút, báo lỗi ở #authErr
@@ -815,6 +822,6 @@ giọng=${ttsMode} sửa=${vad.fixes} lỗi=${vad.fails} ${vad.lastErr} tts=${wi
   $("rate").value = ls.get("rate", "1");
   renderHome(); updateMicUi();
   if (!epToken.get()) { showLogin(); return; }
-  try { await loadMe(); show("homeView"); }
+  try { await loadMe(); show("homeView"); buyIfAsked(); }
   catch (err) { showLogin(); if (err.status !== 401) $("authErr").textContent = err.message; }
 })();

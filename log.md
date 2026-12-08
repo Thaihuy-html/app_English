@@ -268,6 +268,14 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - **Đã kiểm tra:** 218 test Laravel qua (19 test mới). Trên máy: đăng ký, đăng nhập sai, chọn gói, QR mã RP, giả lập nhận tiền → gói tự bật, trò chuyện thật với Gemini, quản trị +30 ngày/đặt ngày, quên mật khẩu, điện thoại 390px không tràn. Trên site thật: `/plans?product=roleplay`, CORS, trang mới tải được, IELTS vẫn chạy.
 - **Chưa làm / cần chủ site:** mua thử 1 gói thật; 4 tài khoản cũ đăng ký lại bằng email rồi đặt lại ngày hết hạn cũ (danh sách và ngày xem trong `data/users.php` của bản sao lưu `~/backups-claude/roleplay-web-202612080704/`).
 
+### 28. Email "Thanh toán thành công" và email nhắc gia hạn (2026-12-08)
+- Làm trong Laravel (`D:\ielts 6.0ackend`, commit `7c7255b`), dùng cho cả IELTS Premium và gói RolePlay. Gửi qua Gmail SMTP đang dùng (englishpath.vn@gmail.com); tên người gửi theo sản phẩm ("RolePlay English" hoặc "IELTS Path").
+- **Thanh toán thành công:** gửi ngay khi đơn được xác nhận (SePay hoặc admin bấm xác nhận), mỗi đơn 1 lần. Gồm mã đơn, gói, số tiền, giờ thanh toán, ngày hết hạn, nút "Luyện nói ngay"/"Vào học ngay". Ghi rõ không phải hoá đơn VAT. Gửi lỗi thì chỉ ghi log, không làm hỏng việc bật gói.
+- **Nhắc gia hạn:** lệnh `php artisan plans:remind` chạy **9:00 sáng mỗi ngày** (cron trên server, log ở `storage/logs/plans-remind.log`). Gói hết hạn trong vòng 3 ngày (đổi bằng `PLAN_REMIND_DAYS`) thì gửi 1 email, mỗi lần hết hạn chỉ nhắc 1 lần (bảng `plan_reminders`); gia hạn xong, lần hết hạn mới lại được nhắc. Nút "Gia hạn ngay": RolePlay mở `roleplay.englishpath.vn/?buy=1` (tự mở hộp Mua gói, kể cả khi phải đăng nhập trước), IELTS mở trang Bảng giá.
+- Khung email đổi sang thương hiệu **EnglishPath** (bỏ logo và chữ tiếng Anh mặc định của Laravel). Email quên mật khẩu cũng dùng khung này.
+- **Đã kiểm tra:** 224 test Laravel qua (6 test mới); xem trước 2 email bằng trình duyệt; link `?buy=1` mở đúng hộp Mua gói. Trên server: migration chạy, lệnh `plans:remind` chạy được (hiện chưa có gói nào sắp hết hạn nên gửi 0 email). Chưa gửi email thật nào.
+- ⚠️ Khi thêm dòng cron, crontab bị mất 3 dòng cũ khoảng 1–2 phút (07:27–07:29) rồi được khôi phục từ bản sao lưu `~/backups-claude/emails-202612080727/crontab.bak` (đã so khớp từng byte). Trong lúc đó lịch chạy mỗi phút của solar-app có thể bỏ lỡ 1–2 lượt; sao lưu đêm 2:30 không bị ảnh hưởng.
+
 ## Cách vận hành
 - **Bán gói RolePlay:** tự động. Khách bấm "Mua gói", quét QR, SePay báo về, gói tự bật. Nếu khách ghi sai nội dung: vào **Quản trị** → đơn "Đang chờ" → "Xác nhận đã nhận tiền", hoặc bấm **+30 ngày** ở tài khoản.
 - **Đổi giá / số lượt:** sửa `.env` của Laravel (`ROLEPLAY_PRICE_*`, `ROLEPLAY_*_DAILY_LIMIT`) rồi chạy `php artisan config:cache` trong `~/ieltspath-app/laravel`.
