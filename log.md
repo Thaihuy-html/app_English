@@ -266,7 +266,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - `web/api.php` chỉ còn trả 410 cho trình duyệt giữ bản cũ; xoá `lib.php`, `config.sample.php` khỏi repo. Gói zip tự cài không còn dùng (bản web giờ cần backend EnglishPath).
 - Sao lưu trên server: `~/backups-claude/roleplay-merge-202612080703/` (file Laravel cũ, `.env`, dump DB) và `~/backups-claude/roleplay-web-202612080704/` (web cũ + `data/` gồm 4 tài khoản cũ).
 - **Đã kiểm tra:** 218 test Laravel qua (19 test mới). Trên máy: đăng ký, đăng nhập sai, chọn gói, QR mã RP, giả lập nhận tiền → gói tự bật, trò chuyện thật với Gemini, quản trị +30 ngày/đặt ngày, quên mật khẩu, điện thoại 390px không tràn. Trên site thật: `/plans?product=roleplay`, CORS, trang mới tải được, IELTS vẫn chạy.
-- **Chưa làm / cần chủ site:** thêm `https://roleplay.englishpath.vn` vào Authorized JavaScript origins của OAuth client "IELTS Path web" (Chrome của Claude đăng nhập tài khoản Google khác, không có quyền); mua thử 1 gói thật; 4 tài khoản cũ đăng ký lại bằng email rồi đặt lại ngày hết hạn cũ (danh sách và ngày xem trong `data/users.php` của bản sao lưu `~/backups-claude/roleplay-web-202612080704/`).
+- **Chưa làm / cần chủ site:** mua thử 1 gói thật; 4 tài khoản cũ đăng ký lại bằng email rồi đặt lại ngày hết hạn cũ (danh sách và ngày xem trong `data/users.php` của bản sao lưu `~/backups-claude/roleplay-web-202612080704/`).
 
 ## Cách vận hành
 - **Bán gói RolePlay:** tự động. Khách bấm "Mua gói", quét QR, SePay báo về, gói tự bật. Nếu khách ghi sai nội dung: vào **Quản trị** → đơn "Đang chờ" → "Xác nhận đã nhận tiền", hoặc bấm **+30 ngày** ở tài khoản.
@@ -288,7 +288,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Chẩn đoán micro trên điện thoại: mở `https://english.ezsolar.vn/#debug`.
 
 ## Việc còn lại
-- [ ] **Thêm `https://roleplay.englishpath.vn` vào Google Cloud** (project IELTS Path, tài khoản englishpath.vn@gmail.com → APIs & Services → Credentials → OAuth client "IELTS Path web" → Authorized JavaScript origins). Chưa thêm thì nút Google trên RolePlay không đăng nhập được; email + mật khẩu vẫn dùng bình thường.
+- [x] Đã thêm `https://roleplay.englishpath.vn` vào Authorized JavaScript origins của OAuth client "IELTS Path web" (08/12, qua Chrome hồ sơ englishpath). Google báo có thể mất 5 phút đến vài giờ mới có hiệu lực.
 - [ ] Mua thử 1 gói RolePlay thật để xác nhận SePay tự bật gói.
 - [ ] Đặt lại ngày hết hạn cho 4 tài khoản cũ sau khi họ đăng ký bằng email (xem mục 27).
 - [x] Đã thay Gemini key mới trên máy chủ (key hợp lệ, trò chuyện thật được). Key mới cũng đã dán trong chat: lần sau nên dán bằng lệnh `read -s` ở mục "Cách vận hành" và xoá key cũ ở AI Studio.
