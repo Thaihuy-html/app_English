@@ -129,8 +129,7 @@ async function checkout(planId, btn) {
   $("payKv").innerHTML = row("Ngân hàng", order.bank.bank_id) + row("Số tài khoản", order.bank.account_no, order.bank.account_no)
     + row("Chủ tài khoản", order.bank.account_name || "") + row("Số tiền", vnd(order.amount), String(order.amount))
     + row("Nội dung", order.code, order.code, "code");
-  const phone = state.rp.support_phone;
-  $("payHelp").innerHTML = `Đã chuyển khoản mà sau 10 phút gói chưa bật? Nhắn Zalo <a href="https://zalo.me/${esc(phone)}" target="_blank" rel="noopener">${esc(phone)}</a> kèm mã <b>${esc(order.code)}</b>.`;
+  $("payHelp").innerHTML = `Đã chuyển khoản mà sau 10 phút gói chưa bật? Nhắn <a href="https://m.me/61597348195182" target="_blank" rel="noopener">Messenger</a> hoặc email <a href="mailto:englishpath.vn@gmail.com">englishpath.vn@gmail.com</a> kèm mã <b>${esc(order.code)}</b>.`;
   $("payStatus").innerHTML = '<span class="spin" aria-hidden="true"></span>Đang chờ thanh toán… Trang tự cập nhật khi nhận được tiền.';
   buyStep("pay");
   const started = Date.now();
