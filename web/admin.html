@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
   <title>Quản trị · RolePlay English</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/app.css?v=202611302330" />
+  <link rel="stylesheet" href="assets/app.css?v=202612081200" />
 </head>
 <body>
 <div class="wrap">
@@ -16,46 +17,41 @@
 
   <main id="denied" hidden class="section">
     <h1>Cần đăng nhập bằng tài khoản quản trị</h1>
-    <p class="muted">Hãy <a href="./">đăng nhập</a> bằng tài khoản quản trị (khai báo trong config.php), rồi quay lại trang này.</p>
+    <p class="muted">Hãy <a href="./">đăng nhập</a> bằng tài khoản EnglishPath có quyền quản trị (cùng tài khoản quản trị của IELTS Path), rồi quay lại trang này.</p>
   </main>
 
   <main id="panel" hidden>
     <section class="section">
-      <h1>Tài khoản người dùng</h1>
-      <p class="muted" style="margin:0" id="planInfo">Miễn phí: 10 lượt/ngày. Gói tháng: 100 lượt/ngày. Mỗi câu nói hoặc mỗi lần chấm điểm tính 1 lượt; lượt đặt lại lúc 0 giờ (giờ Việt Nam).</p>
-      <p class="stats" id="stats"></p>
+      <h1>Quản trị RolePlay English</h1>
+      <p class="muted" style="margin:0">Tài khoản EnglishPath dùng chung với IELTS Path. Ở đây chỉ quản lý <b>gói RolePlay</b>. Premium IELTS quản lý ở <a href="https://ielts.englishpath.vn/admin.html" target="_blank" rel="noopener">trang quản trị IELTS Path</a>.</p>
+      <div class="stat-cards" id="stats"></div>
+      <p class="err" id="err" role="alert"></p>
     </section>
 
     <section class="section">
-      <div class="label" id="formTitle">Cấp tài khoản mới</div>
-      <form class="admin-form" id="userForm">
-        <label>Tên đăng nhập <input id="fUser" autocomplete="off" placeholder="vd: lan.nguyen" required /></label>
-        <label>Số điện thoại <input id="fPhone" type="tel" autocomplete="off" placeholder="vd: 0912345678" /></label>
-        <label><span id="passLabel">Mật khẩu</span> <input id="fPass" autocomplete="new-password" placeholder="ít nhất 6 ký tự" /></label>
-        <label>Gói tháng đến hết ngày (trống = miễn phí) <input id="fUntil" type="date" /></label>
-        <label>Tên hiển thị <input id="fName" autocomplete="off" placeholder="không bắt buộc" /></label>
-        <div style="display:grid;gap:6px">
-          <label class="check"><input type="checkbox" id="fDisabled" /> Tạm khoá</label>
-          <div style="display:flex;gap:6px">
-            <button class="btn primary" type="submit" id="saveBtn">Tạo tài khoản</button>
-            <button class="btn ghost" type="button" id="cancelEdit" hidden>Huỷ</button>
-          </div>
-        </div>
-      </form>
-      <p class="err" id="formErr"></p>
-    </section>
-
-    <section class="section">
-      <div class="list-head"><div class="label">Danh sách</div><input id="search" type="search" placeholder="Tìm tên đăng nhập hoặc số điện thoại" /></div>
+      <div class="list-head"><div class="label">Tài khoản</div><input id="search" type="search" placeholder="Tìm theo email hoặc họ tên" /></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Tên đăng nhập</th><th>Số điện thoại</th><th>Gói</th><th>Hôm nay</th><th>Ngày tạo</th><th></th></tr></thead>
+          <thead><tr><th>Người dùng</th><th>Gói RolePlay</th><th>Hôm nay</th><th>Ngày tạo</th><th style="text-align:right">Đặt gói</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
+      <div class="pager" id="pager"></div>
+    </section>
+
+    <section class="section">
+      <div class="list-head"><div class="label">Đơn thanh toán RolePlay gần đây</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mã</th><th>Người dùng</th><th>Gói</th><th>Số tiền</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead>
+          <tbody id="orders"></tbody>
+        </table>
+      </div>
+      <p class="muted xs">Đơn được SePay tự xác nhận khi nhận tiền. Chỉ bấm "Xác nhận đã nhận tiền" khi bạn đã thấy tiền vào tài khoản mà đơn vẫn chờ (vd người mua ghi sai nội dung).</p>
     </section>
   </main>
 </div>
-<script src="assets/admin.js?v=202611302330"></script>
+<script src="assets/ep.js?v=202612081200"></script>
+<script src="assets/admin.js?v=202612081200"></script>
 </body>
 </html>

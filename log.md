@@ -253,18 +253,31 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Số tình huống 11 → **12** (trang web, GitHub Pages). Bản web `?v=202611302330` đã đưa lên; artifact claude.ai phiên bản 13; gói zip đóng lại.
 - **Đã kiểm tra:** file tình huống chạy được (12 tình huống), trang thật hiện "12 tình huống" và tải được tình huống mới. Chưa trò chuyện thật với tình huống này.
 
-## Cách vận hành
-- **Bán gói tháng:** khách nhắn Zalo + chuyển 200k → vào **Quản trị**, tìm tên hoặc SĐT, bấm **+30 ngày**. Sửa nhầm thì bấm **Sửa** và chỉnh ngày "Gói tháng đến hết ngày".
-- **Đổi giá / số lượt / SĐT liên hệ:** thêm vào `config.php` các dòng `'plan_price' => 200000, 'free_daily_limit' => 10, 'paid_daily_limit' => 100, 'admin_phone' => '0937456203',`.
+### 27. Dùng chung tài khoản EnglishPath và thanh toán tự động SePay (2026-12-08)
+- roleplay.englishpath.vn **bỏ kho tài khoản riêng** (file `data/users.php`). Đăng nhập/đăng ký giống ielts.englishpath.vn: **email + mật khẩu**, **nút Google**, **quên mật khẩu qua email** (link về `roleplay.englishpath.vn/reset-password.html`). Cùng một tài khoản cho cả IELTS Path và RolePlay.
+- Tài khoản, lượt dùng và thanh toán nằm ở Laravel của IELTS Path (`D:\ielts 6.0\backend`, commit `7bbac13`, api.englishpath.vn):
+  - cột `users.roleplay_until`, bảng `roleplay_usage` (lượt theo ngày giờ VN);
+  - API `/roleplay/me`, `/roleplay/chat`, `/roleplay/feedback`, `/roleplay/tts` (chuyển nguyên lời nhắc và cách gọi Gemini từ `lib.php` cũ);
+  - gói **RolePlay 1/3/12 tháng: 200k / 500k / 1,6 triệu**, 100 lượt/ngày; miễn phí 10 lượt/ngày. Mã đơn `RP…` (IELTS vẫn `IP…`), dùng chung webhook SePay và tài khoản ACB.
+  - **Mua gói bên nào dùng bên đó:** gói RolePlay chỉ cộng `roleplay_until`, Premium IELTS chỉ cộng `premium_until`.
+- Hộp "Mua gói": chọn gói → mã VietQR + số tài khoản + nội dung → cứ 4 giây tự kiểm tra → báo thành công, cập nhật lượt.
+- Trang Quản trị RolePlay (`admin.html`): đăng nhập bằng tài khoản EnglishPath có quyền quản trị (như IELTS). Tìm theo email/tên, **+30 ngày**, **Đặt ngày** hết hạn, **Kết thúc** gói; danh sách đơn RP, nút "Xác nhận đã nhận tiền" cho đơn SePay bỏ sót.
+- `.env` server: `FRONTEND_URL` thêm `https://roleplay.englishpath.vn`; `ROLEPLAY_GEMINI_API_KEY` (chép từ `config.php` cũ). Giá đổi bằng `ROLEPLAY_PRICE_MONTH/QUARTER/YEAR`, lượt bằng `ROLEPLAY_FREE_DAILY_LIMIT/ROLEPLAY_PAID_DAILY_LIMIT`, rồi `php artisan config:cache`.
+- `web/api.php` chỉ còn trả 410 cho trình duyệt giữ bản cũ; xoá `lib.php`, `config.sample.php` khỏi repo. Gói zip tự cài không còn dùng (bản web giờ cần backend EnglishPath).
+- Sao lưu trên server: `~/backups-claude/roleplay-merge-202612080703/` (file Laravel cũ, `.env`, dump DB) và `~/backups-claude/roleplay-web-202612080704/` (web cũ + `data/` gồm 4 tài khoản cũ).
+- **Đã kiểm tra:** 218 test Laravel qua (19 test mới). Trên máy: đăng ký, đăng nhập sai, chọn gói, QR mã RP, giả lập nhận tiền → gói tự bật, trò chuyện thật với Gemini, quản trị +30 ngày/đặt ngày, quên mật khẩu, điện thoại 390px không tràn. Trên site thật: `/plans?product=roleplay`, CORS, trang mới tải được, IELTS vẫn chạy.
+- **Chưa làm / cần chủ site:** thêm `https://roleplay.englishpath.vn` vào Authorized JavaScript origins của OAuth client "IELTS Path web" (Chrome của Claude đăng nhập tài khoản Google khác, không có quyền); mua thử 1 gói thật; 4 tài khoản cũ đăng ký lại bằng email rồi đặt lại ngày hết hạn cũ (danh sách và ngày xem trong `data/users.php` của bản sao lưu `~/backups-claude/roleplay-web-202612080704/`).
 
-- **Cấp hoặc sửa tài khoản:** đăng nhập `admin` → **Quản trị**.
-- **Đổi Gemini key:** mở Terminal trong 1Panel, chạy lần lượt:
+## Cách vận hành
+- **Bán gói RolePlay:** tự động. Khách bấm "Mua gói", quét QR, SePay báo về, gói tự bật. Nếu khách ghi sai nội dung: vào **Quản trị** → đơn "Đang chờ" → "Xác nhận đã nhận tiền", hoặc bấm **+30 ngày** ở tài khoản.
+- **Đổi giá / số lượt:** sửa `.env` của Laravel (`ROLEPLAY_PRICE_*`, `ROLEPLAY_*_DAILY_LIMIT`) rồi chạy `php artisan config:cache` trong `~/ieltspath-app/laravel`.
+- **Quản lý tài khoản:** tài khoản EnglishPath dùng chung; gói RolePlay đặt ở `roleplay.englishpath.vn/admin.html`, Premium IELTS ở `ielts.englishpath.vn/admin.html`.
+- **Đổi Gemini key của RolePlay:** mở Terminal trong 1Panel, chạy lần lượt:
   ```
-  read -s -p "Dan key: " K; echo
-  sed -i "s|'gemini_api_key' => '[^']*'|'gemini_api_key' => '$K'|" ~/domains/english.ezsolar.vn/config.php; unset K; echo XONG
+  cd ~/ieltspath-app/laravel; read -s -p "Dan key: " K; echo
+  sed -i "s|^ROLEPLAY_GEMINI_API_KEY=.*|ROLEPLAY_GEMINI_API_KEY=$K|" .env; unset K; php artisan config:cache; echo XONG
   ```
-- **Quay về Claude:** trong `config.php`, đổi `'provider' => 'gemini'` thành `'anthropic'` và điền `anthropic_api_key`.
-- **Cập nhật code:** sửa trong `web/`, **đổi số `?v=` trong `index.html` và `admin.html`**, rồi tải lên `~/domains/english.ezsolar.vn`. Không ghi đè `config.php` và `data/`.
+- **Cập nhật giao diện:** sửa trong `web/`, **đổi số `?v=` trong `index.html`, `admin.html`, `reset-password.html`**, rồi tải lên `~/domains/english.ezsolar.vn`. Phần máy chủ (AI, gói, lượt) sửa trong `D:\ielts 6.0\backend`.
 - **Thu hồi quyền SSH của khoá dự án:** trong Terminal của 1Panel, chạy `sed -i '/rp-deploy/d' ~/.ssh/authorized_keys`.
 
 ## Ghi chú quan trọng
@@ -275,6 +288,9 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - Chẩn đoán micro trên điện thoại: mở `https://english.ezsolar.vn/#debug`.
 
 ## Việc còn lại
+- [ ] **Thêm `https://roleplay.englishpath.vn` vào Google Cloud** (project IELTS Path, tài khoản englishpath.vn@gmail.com → APIs & Services → Credentials → OAuth client "IELTS Path web" → Authorized JavaScript origins). Chưa thêm thì nút Google trên RolePlay không đăng nhập được; email + mật khẩu vẫn dùng bình thường.
+- [ ] Mua thử 1 gói RolePlay thật để xác nhận SePay tự bật gói.
+- [ ] Đặt lại ngày hết hạn cho 4 tài khoản cũ sau khi họ đăng ký bằng email (xem mục 27).
 - [x] Đã thay Gemini key mới trên máy chủ (key hợp lệ, trò chuyện thật được). Key mới cũng đã dán trong chat: lần sau nên dán bằng lệnh `read -s` ở mục "Cách vận hành" và xoá key cũ ở AI Studio.
 - [ ] **Đổi mật khẩu** đã dán trong chat lúc đầu (mật khẩu hosting/deploy), nếu chưa đổi.
 - [x] Thử trên iPhone thật (Safari): nói liên tục và nghe giọng AI đều ổn.

@@ -7,22 +7,16 @@ const ls = {
 };
 const state = { user: null, level: "beginner", sc: null, history: [], transcript: [], goalsDone: new Set(), suggestions: [], busy: false };
 
-// ---------- Gọi máy chủ ----------
-async function api(action, data) {
-  const opt = data === undefined ? { credentials: "same-origin" }
-    : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
-  let r;
-  try { r = await fetch(`api.php?action=${action}`, opt); }
-  catch { throw new Error("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); }
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && action !== "login" && action !== "register") { showLogin(); throw new Error("Phiên đăng nhập đã hết, hãy đăng nhập lại."); }
-  if (!r.ok) {
-    const err = new Error(j.error || `Máy chủ báo lỗi ${r.status}.`); err.status = r.status;
-    // Hết lượt miễn phí: mời mua gói tháng
-    if (r.status === 429 && state.user?.plan === "free") setTimeout(openBuy, 300);
+// ---------- Gọi máy chủ (api.englishpath.vn, xem ep.js) ----------
+async function api(path, body) {
+  try {
+    return await epApi(path, body === undefined ? {} : { method: "POST", body });
+  } catch (err) {
+    if (err.status === 401 && state.user) showLogin();
+    // Hết lượt miễn phí: mời mua gói
+    if (err.status === 429 && err.code === "free_limit") setTimeout(openBuy, 300);
     throw err;
   }
-  return j;
 }
 function parseJson(text) {
   const m = String(text).match(/\{[\s\S]*\}/);
@@ -51,87 +45,181 @@ function closePanel() {
 }
 $("panelBtn").onclick = () => ($("rail").classList.contains("open") ? closePanel() : openPanel());
 $("railClose").onclick = $("railBackdrop").onclick = closePanel;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePanel(); $("fbModal").hidden = true; $("buyModal").hidden = true; } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePanel(); $("fbModal").hidden = true; if (!$("buyModal").hidden) closeBuy(); } });
 function showLogin() {
-  stopMic(); stopSpeaking();
-  state.user = null; $("userBar").hidden = true; $("buyModal").hidden = true; show("loginView");
-  authTab(false);
+  stopMic(); stopSpeaking(); stopPoll();
+  state.user = null; state.rp = null; $("userBar").hidden = true; $("buyModal").hidden = true; show("loginView");
+  authTab("login");
 }
-function setUser(u) {
-  state.user = u;
+// user: tài khoản EnglishPath; rp: gói và lượt RolePlay (GET /roleplay/me)
+function setUser(user, rp) {
+  state.user = user; state.rp = rp;
   $("userBar").hidden = false;
-  $("userName").textContent = u.name || u.username;
-  $("adminLink").hidden = !u.is_admin;
-  $("buyBtn").hidden = u.plan !== "free";
-  updateQuota(u.used_today, u.daily_limit);
+  $("userName").textContent = user.name || user.email;
+  $("userName").title = user.email;
+  $("adminLink").hidden = !user.is_admin;
+  $("buyBtn").hidden = rp.plan === "admin";
+  $("buyBtn").textContent = rp.plan === "paid" ? "Gia hạn" : "Mua gói";
+  updateQuota(rp.used_today, rp.daily_limit);
 }
-const dmy = (ymd) => (ymd ? ymd.split("-").reverse().join("/") : "");
+async function loadMe() {
+  const { user, roleplay } = await api("/roleplay/me");
+  setUser(user, roleplay);
+  return roleplay;
+}
 function updateQuota(used, limit) {
-  const u = state.user;
-  if (!u) return;
-  u.used_today = used; u.daily_limit = limit;
+  const rp = state.rp;
+  if (!rp) return;
+  rp.used_today = used; rp.daily_limit = limit;
   const left = Math.max(0, Number(limit) - Number(used));
-  const tag = u.plan === "paid" ? `<span class="plan-tag" title="Gói tháng đến hết ngày ${dmy(u.plan_until)}">Gói tháng · đến ${dmy(u.plan_until).slice(0, 5)}</span>`
-    : u.plan === "free" ? '<span class="plan-tag free">Miễn phí</span>' : "";
+  const tag = rp.plan === "paid" ? `<span class="plan-tag" title="Gói RolePlay đến hết ngày ${vnDate(rp.plan_until)}">Gói RolePlay · đến ${vnDate(rp.plan_until).slice(0, 5)}</span>`
+    : rp.plan === "free" ? '<span class="plan-tag free">Miễn phí</span>' : "";
   $("quota").innerHTML = `${tag}<span class="q-l">Hôm nay: </span>${Number(used)}/${Number(limit)} lượt`;
-  $("quota").classList.toggle("low", u.plan === "free" && left <= 2);
+  $("quota").classList.toggle("low", rp.plan === "free" && left <= 2);
 }
 
-// ---------- Mua gói tháng ----------
-function openBuy() {
-  const u = state.user; if (!u) return;
-  const shop = u.shop || { phone: "0937456203", price: 200000, days: 30, free_limit: 10, paid_limit: 100 };
-  const price = Number(shop.price).toLocaleString("vi-VN") + "đ";
-  $("planFree").textContent = shop.free_limit; $("planPaid").textContent = shop.paid_limit;
-  $("planPrice").textContent = price;
-  const left = Math.max(0, u.daily_limit - u.used_today);
-  $("buyLead").textContent = left === 0
-    ? `Bạn đã dùng hết ${u.daily_limit} lượt miễn phí hôm nay. Mua gói tháng để nói tiếp ngay, ${shop.paid_limit} lượt mỗi ngày.`
-    : `Tài khoản miễn phí có ${shop.free_limit} lượt mỗi ngày. Gói tháng cho bạn ${shop.paid_limit} lượt mỗi ngày trong ${shop.days} ngày, chỉ ${price}.`;
-  $("buyPhone").textContent = shop.phone;
-  $("buyUser").textContent = u.username;
-  $("buyCall").href = `tel:${shop.phone}`;
-  $("buyZalo").href = `https://zalo.me/${shop.phone}`;
-  $("copyUser").textContent = "Chép";
+// ---------- Mua gói RolePlay: chọn gói → quét QR → SePay báo đã nhận tiền → gói tự bật ----------
+let plans = null, pollTimer = null;
+const POLL_MS = 4000, POLL_FOR_MS = 20 * 60 * 1000;
+function buyStep(step) {
+  for (const [id, k] of [["buyPick", "pick"], ["buyPay", "pay"], ["buyDone", "done"]]) $(id).hidden = k !== step;
+}
+function stopPoll() { clearInterval(pollTimer); pollTimer = null; }
+function closeBuy() { stopPoll(); $("buyModal").hidden = true; }
+async function openBuy() {
+  const rp = state.rp; if (!rp) return;
+  stopPoll(); buyStep("pick"); $("buyErr").textContent = "";
+  const left = Math.max(0, rp.daily_limit - rp.used_today);
+  $("buyLead").textContent = rp.plan === "paid"
+    ? `Gói của bạn còn đến hết ngày ${vnDate(rp.plan_until)}. Gia hạn thêm sẽ được cộng nối tiếp.`
+    : left === 0
+      ? `Bạn đã dùng hết ${rp.daily_limit} lượt miễn phí hôm nay. Mua gói để nói tiếp ngay, ${rp.paid_limit} lượt mỗi ngày.`
+      : `Tài khoản miễn phí có ${rp.free_limit} lượt mỗi ngày. Gói RolePlay cho bạn ${rp.paid_limit} lượt mỗi ngày.`;
   $("buyModal").hidden = false;
+  try {
+    plans ??= (await epApi("/plans?product=roleplay")).data;
+    renderPlans();
+  } catch (err) { $("planList").innerHTML = ""; $("buyErr").textContent = err.message; }
 }
+function renderPlans() {
+  const month = plans.find((p) => p.days <= 31);
+  $("planList").innerHTML = plans.map((p) => {
+    const months = Math.max(1, Math.round(p.days / 30));
+    const save = month && months > 1 ? Math.round((1 - p.price / (month.price * months)) * 100) : 0;
+    const hot = months === 3;
+    return `<button type="button" class="plan3${hot ? " hot" : ""}" data-plan="${esc(p.id)}">
+      ${hot ? '<span class="plan-flag">Phổ biến</span>' : save > 0 ? `<span class="plan-flag soft">Tiết kiệm ${save}%</span>` : ""}
+      <b>${months} tháng</b>
+      <span class="plan-price">${vnd(p.price)}</span>
+      <small>${months > 1 ? `≈ ${vnd(Math.round(p.price / months / 1000) * 1000)}/tháng` : `${state.rp.paid_limit} lượt/ngày`}</small>
+      <span class="plan-go">Chọn</span>
+    </button>`;
+  }).join("");
+}
+$("planList").onclick = (e) => { const b = e.target.closest("[data-plan]"); if (b) checkout(b.dataset.plan, b); };
+async function checkout(planId, btn) {
+  $("buyErr").textContent = ""; btn.disabled = true;
+  let order;
+  try { order = (await api("/orders", { plan: planId })).data; }
+  catch (err) { $("buyErr").textContent = err.message; btn.disabled = false; return; }
+  btn.disabled = false;
+  $("payTitle").textContent = `Thanh toán ${order.plan_name}`;
+  $("payQr").src = order.qr_url; $("payQr").alt = `Mã QR chuyển khoản ${vnd(order.amount)}`;
+  const row = (k, v, copy, cls = "") => `<dt>${k}</dt><dd class="${cls}"><b>${esc(v)}</b>${copy ? `<button type="button" class="btn ghost small" data-copy="${esc(copy)}">Chép</button>` : ""}</dd>`;
+  $("payKv").innerHTML = row("Ngân hàng", order.bank.bank_id) + row("Số tài khoản", order.bank.account_no, order.bank.account_no)
+    + row("Chủ tài khoản", order.bank.account_name || "") + row("Số tiền", vnd(order.amount), String(order.amount))
+    + row("Nội dung", order.code, order.code, "code");
+  const phone = state.rp.support_phone;
+  $("payHelp").innerHTML = `Đã chuyển khoản mà sau 10 phút gói chưa bật? Nhắn Zalo <a href="https://zalo.me/${esc(phone)}" target="_blank" rel="noopener">${esc(phone)}</a> kèm mã <b>${esc(order.code)}</b>.`;
+  $("payStatus").innerHTML = '<span class="spin" aria-hidden="true"></span>Đang chờ thanh toán… Trang tự cập nhật khi nhận được tiền.';
+  buyStep("pay");
+  const started = Date.now();
+  stopPoll();
+  pollTimer = setInterval(async () => {
+    if (Date.now() - started > POLL_FOR_MS) {
+      stopPoll();
+      $("payStatus").textContent = "Đã dừng tự kiểm tra. Nếu bạn đã chuyển khoản, hãy tải lại trang sau ít phút.";
+      return;
+    }
+    try {
+      const { data } = await epApi(`/orders/${encodeURIComponent(order.code)}`);
+      if (data.status === "paid") { stopPoll(); paid(data); }
+    } catch { /* mạng chập chờn: kiểm tra lại lần sau */ }
+  }, POLL_MS);
+}
+async function paid(order) {
+  let rp = state.rp;
+  try { rp = await loadMe(); } catch {}
+  $("doneText").textContent = `${order.plan_name} đã được kích hoạt: ${rp.paid_limit} lượt mỗi ngày đến hết ngày ${vnDate(rp.plan_until)}.`;
+  buyStep("done");
+}
+$("payKv").onclick = async (e) => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Đã chép"; setTimeout(() => (b.textContent = "Chép"), 1500); } catch {}
+};
+$("buyBack").onclick = () => { stopPoll(); buyStep("pick"); };
 $("buyBtn").onclick = openBuy;
-$("buyClose").onclick = () => ($("buyModal").hidden = true);
-$("buyModal").onclick = (e) => { if (e.target === $("buyModal")) $("buyModal").hidden = true; };
-$("copyUser").onclick = async () => {
-  try { await navigator.clipboard.writeText(state.user.username); $("copyUser").textContent = "Đã chép"; }
-  catch { $("copyUser").textContent = state.user.username; }
-};
+$("buyX").onclick = closeBuy;
+$("doneBtn").onclick = () => { closeBuy(); if (!$("chatView").hidden) $("input").focus(); };
+$("buyModal").onclick = (e) => { if (e.target === $("buyModal") && $("buyPay").hidden) closeBuy(); };
 
-// ---------- Đăng nhập / đăng ký ----------
-function authTab(reg) {
-  $("tabLogin").setAttribute("aria-selected", String(!reg)); $("tabRegister").setAttribute("aria-selected", String(reg));
-  $("loginForm").hidden = reg; $("registerForm").hidden = !reg;
-  setTimeout(() => $(reg ? "regUser" : "loginUser").focus(), 0);
+// ---------- Đăng nhập / đăng ký / quên mật khẩu (tài khoản EnglishPath) ----------
+function authTab(tab) {
+  $("tabLogin").setAttribute("aria-selected", String(tab === "login")); $("tabRegister").setAttribute("aria-selected", String(tab === "register"));
+  $("authTabs").hidden = tab === "forgot";
+  $("loginForm").hidden = tab !== "login"; $("registerForm").hidden = tab !== "register"; $("forgotForm").hidden = tab !== "forgot";
+  document.querySelector(".google-wrap").classList.toggle("off", tab === "forgot");
+  $("authErr").textContent = "";
+  epGoogleButton($("googleSlot"), { text: tab === "register" ? "signup_with" : "signin_with", onDone: afterAuth, onError: (m) => ($("authErr").textContent = m) });
+  setTimeout(() => $({ login: "loginEmail", register: "regName", forgot: "forgotEmail" }[tab]).focus(), 0);
 }
-$("tabLogin").onclick = () => authTab(false);
-$("tabRegister").onclick = () => authTab(true);
-$("registerForm").onsubmit = async (e) => {
+$("tabLogin").onclick = () => authTab("login");
+$("tabRegister").onclick = () => authTab("register");
+$("forgotLink").onclick = (e) => { e.preventDefault(); $("forgotEmail").value = $("loginEmail").value; $("forgotOk").hidden = true; authTab("forgot"); };
+$("loginView").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-tab]"); if (a) { e.preventDefault(); authTab(a.dataset.tab); }
+  const eye = e.target.closest(".pass-eye");
+  if (eye) { const i = eye.previousElementSibling; i.type = i.type === "password" ? "text" : "password"; eye.setAttribute("aria-label", i.type === "password" ? "Hiện mật khẩu" : "Ẩn mật khẩu"); }
+});
+async function afterAuth(res) {
+  epToken.set(res.token);
+  $("loginPass").value = $("regPass").value = "";
+  try { await loadMe(); show("homeView"); }
+  catch (err) { $("authErr").textContent = err.message; }
+}
+// Gửi form: khoá nút, báo lỗi ở #authErr
+async function submitAuth(btn, busyText, fn) {
+  $("authErr").textContent = "";
+  const label = btn.textContent; btn.disabled = true; btn.textContent = busyText;
+  try { await fn(); } catch (err) { $("authErr").textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+$("loginForm").onsubmit = (e) => {
   e.preventDefault();
-  $("regErr").textContent = ""; $("regBtn").disabled = true;
-  try {
-    const { user } = await api("register", { username: $("regUser").value.trim(), phone: $("regPhone").value.trim(), password: $("regPass").value });
-    $("regPass").value = "";
-    setUser(user); show("homeView");
-  } catch (err) { $("regErr").textContent = err.message; }
-  finally { $("regBtn").disabled = false; }
+  const email = $("loginEmail").value.trim(), password = $("loginPass").value;
+  if (!emailOk(email)) { $("authErr").textContent = "Email chưa đúng."; return; }
+  if (!password) { $("authErr").textContent = "Hãy nhập mật khẩu."; return; }
+  submitAuth($("loginBtn"), "Đang đăng nhập…", async () => afterAuth(await epApi("/login", { method: "POST", body: { email, password } })));
 };
-$("loginForm").onsubmit = async (e) => {
+$("registerForm").onsubmit = (e) => {
   e.preventDefault();
-  $("loginErr").textContent = ""; $("loginBtn").disabled = true;
-  try {
-    const { user } = await api("login", { username: $("loginUser").value.trim(), password: $("loginPass").value });
-    $("loginPass").value = "";
-    setUser(user); show("homeView");
-  } catch (err) { $("loginErr").textContent = err.message; }
-  finally { $("loginBtn").disabled = false; }
+  const name = $("regName").value.trim(), email = $("regEmail").value.trim(), password = $("regPass").value;
+  if (name.length < 2) { $("authErr").textContent = "Họ tên cần ít nhất 2 ký tự."; return; }
+  if (!emailOk(email)) { $("authErr").textContent = "Email chưa đúng."; return; }
+  if (password.length < 8) { $("authErr").textContent = "Mật khẩu cần ít nhất 8 ký tự."; return; }
+  submitAuth($("regBtn"), "Đang tạo tài khoản…", async () => afterAuth(await epApi("/register", { method: "POST", body: { name, email, password } })));
 };
-$("logoutBtn").onclick = async () => { try { await api("logout", {}); } catch {} showLogin(); };
+$("forgotForm").onsubmit = (e) => {
+  e.preventDefault();
+  const email = $("forgotEmail").value.trim();
+  if (!emailOk(email)) { $("authErr").textContent = "Email chưa đúng."; return; }
+  submitAuth($("forgotBtn"), "Đang gửi…", async () => {
+    const r = await epApi("/forgot-password", { method: "POST", body: { email, site: "roleplay" } });
+    $("forgotOk").textContent = r.message; $("forgotOk").hidden = false;
+  });
+};
+$("logoutBtn").onclick = async () => { try { await epApi("/logout", { method: "POST" }); } catch {} epToken.clear(); showLogin(); };
 
 // ---------- Trang chọn tình huống ----------
 function renderHome() {
@@ -245,7 +333,7 @@ async function turn(userText, userEl, audio) {
   try {
     const payload = { scenario: scenarioPayload(), level: state.level, history, vi: $("showVi").checked };
     if (audio) payload.audio = audio;
-    const res = await api("chat", payload);
+    const res = await api("/roleplay/chat", payload);
     updateQuota(res.used_today, res.daily_limit);
     const r = parseJson(res.text);
     if (audio) {
@@ -290,7 +378,7 @@ $("endBtn").onclick = async () => {
   stopMic(); stopSpeaking();
   $("fbModal").hidden = false; $("fbBody").innerHTML = '<p class="muted">AI đang chấm điểm…</p>';
   try {
-    const res = await api("feedback", { scenario: scenarioPayload(), level: state.level, transcript: state.transcript });
+    const res = await api("/roleplay/feedback", { scenario: scenarioPayload(), level: state.level, transcript: state.transcript });
     updateQuota(res.used_today, res.daily_limit);
     renderFeedback(parseJson(res.text));
   } catch (err) { $("fbBody").innerHTML = `<p class="note">${esc(err.message)}</p>`; }
@@ -376,7 +464,7 @@ function unlockAudio() {
   try { ttsAudio.src = SILENT_WAV; const p = ttsAudio.play(); if (p) p.catch(() => {}); } catch {}
 }
 function b64ToBytes(b64) { const bin = atob(b64); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
-async function fetchTts(text) { const r = await api("tts", { text: String(text).slice(0, 500) }); return b64ToBytes(r.data); }
+async function fetchTts(text) { const r = await api("/roleplay/tts", { text: String(text).slice(0, 500) }); return b64ToBytes(r.data); }
 function playWavElement(bytes) {
   return new Promise((done, fail) => {
     const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
@@ -726,8 +814,7 @@ giọng=${ttsMode} sửa=${vad.fixes} lỗi=${vad.fails} ${vad.lastErr} tts=${wi
   $("autoSpeak").checked = ls.get("autoSpeak", true);
   $("rate").value = ls.get("rate", "1");
   renderHome(); updateMicUi();
-  try {
-    const { user } = await api("me");
-    if (user) { setUser(user); show("homeView"); } else showLogin();
-  } catch (err) { showLogin(); $("loginErr").textContent = err.message; }
+  if (!epToken.get()) { showLogin(); return; }
+  try { await loadMe(); show("homeView"); }
+  catch (err) { showLogin(); if (err.status !== 401) $("authErr").textContent = err.message; }
 })();

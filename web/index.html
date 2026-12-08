@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/app.css?v=202611302330" />
+  <link rel="stylesheet" href="assets/app.css?v=202612081200" />
 </head>
 <body>
 <div class="wrap" id="app">
@@ -20,7 +20,7 @@
     </button>
     <div class="top-right" id="userBar" hidden>
       <span class="quota" id="quota" title="Số lượt đã dùng hôm nay"></span>
-      <button class="btn small buy-btn" id="buyBtn" hidden>Mua thêm lượt</button>
+      <button class="btn small buy-btn" id="buyBtn" hidden>Mua gói</button>
       <span class="who-me" id="userName"></span>
       <a class="btn ghost small" id="adminLink" href="admin.html" hidden>Quản trị</a>
       <button class="btn ghost small" id="logoutBtn">Đăng xuất</button>
@@ -37,9 +37,10 @@
         <li><span aria-hidden="true">✏️</span>Sửa lỗi sau từng câu, giải thích bằng tiếng Việt</li>
         <li><span aria-hidden="true">🏁</span>Chấm điểm và gợi ý cụm từ cuối mỗi buổi</li>
         <li><span aria-hidden="true">🎁</span>Đăng ký miễn phí: 10 lượt nói mỗi ngày</li>
+        <li><span aria-hidden="true">🔑</span>Một tài khoản EnglishPath dùng cho cả RolePlay English và IELTS Path</li>
       </ul>
       <div class="contact">
-        <span class="contact-label">Liên hệ · mua gói tháng</span>
+        <span class="contact-label">Hỗ trợ · thanh toán</span>
         <a class="contact-phone" href="tel:0937456203">0937 456 203</a>
         <div class="contact-btns">
           <a class="btn small" href="https://zalo.me/0937456203" target="_blank" rel="noopener">💬 Zalo</a>
@@ -48,36 +49,49 @@
       </div>
     </div>
     <div class="card login-card">
-    <div class="tabs" role="tablist">
+    <p class="ep-badge"><span class="ep-mark" aria-hidden="true">E</span><span>Tài khoản <b>EnglishPath</b> · dùng chung với <a href="https://ielts.englishpath.vn" target="_blank" rel="noopener">IELTS Path</a></span></p>
+    <div class="tabs" role="tablist" id="authTabs">
       <button type="button" role="tab" class="tab" id="tabLogin" aria-selected="true">Đăng nhập</button>
       <button type="button" role="tab" class="tab" id="tabRegister" aria-selected="false">Đăng ký</button>
     </div>
-    <form id="loginForm" class="auth-form">
-      <p class="muted">Chào mừng bạn quay lại!</p>
-      <label class="field">Tên đăng nhập
-        <input id="loginUser" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+    <div class="google-wrap" hidden>
+      <div class="google-btn" id="googleSlot"></div>
+      <div class="or-divider"><span>hoặc</span></div>
+    </div>
+    <p class="err" id="authErr" role="alert"></p>
+    <form id="loginForm" class="auth-form" novalidate>
+      <label class="field">Email
+        <input id="loginEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required />
       </label>
       <label class="field">Mật khẩu
-        <input id="loginPass" type="password" autocomplete="current-password" required />
+        <span class="pass-box"><input id="loginPass" type="password" autocomplete="current-password" required /><button type="button" class="pass-eye" aria-label="Hiện mật khẩu">👁</button></span>
       </label>
-      <p class="err" id="loginErr" role="alert"></p>
+      <p class="small right"><a href="#" id="forgotLink">Quên mật khẩu?</a></p>
       <button class="btn primary block" type="submit" id="loginBtn">Đăng nhập</button>
-      <p class="muted small center">Quên mật khẩu? Nhắn Zalo <a href="https://zalo.me/0937456203" target="_blank" rel="noopener">0937456203</a></p>
+      <p class="muted small center">Chưa có tài khoản? <a href="#" data-tab="register">Đăng ký miễn phí</a></p>
     </form>
-    <form id="registerForm" class="auth-form" hidden>
-      <p class="muted">Miễn phí 10 lượt nói mỗi ngày. Không cần email.</p>
-      <label class="field">Tên đăng nhập
-        <input id="regUser" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="40" placeholder="vd: lan.nguyen" />
-        <small class="hint-text">Chữ không dấu, số, dấu chấm hoặc gạch dưới.</small>
+    <form id="registerForm" class="auth-form" novalidate hidden>
+      <label class="field">Họ tên
+        <input id="regName" autocomplete="name" required minlength="2" maxlength="100" placeholder="vd: Nguyễn Thị Lan" />
       </label>
-      <label class="field">Số điện thoại
-        <input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="vd: 0912345678" />
+      <label class="field">Email
+        <input id="regEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required />
       </label>
-      <label class="field">Mật khẩu
-        <input id="regPass" type="password" autocomplete="new-password" required minlength="6" placeholder="ít nhất 6 ký tự" />
+      <label class="field">Mật khẩu <small class="hint-text">(ít nhất 8 ký tự)</small>
+        <span class="pass-box"><input id="regPass" type="password" autocomplete="new-password" required minlength="8" /><button type="button" class="pass-eye" aria-label="Hiện mật khẩu">👁</button></span>
       </label>
-      <p class="err" id="regErr" role="alert"></p>
-      <button class="btn primary block" type="submit" id="regBtn">Tạo tài khoản</button>
+      <button class="btn primary block" type="submit" id="regBtn">Tạo tài khoản miễn phí</button>
+      <p class="muted xs center">Khi tạo tài khoản, bạn đồng ý với <a href="https://ielts.englishpath.vn/terms.html" target="_blank" rel="noopener">Điều khoản sử dụng</a> và <a href="https://ielts.englishpath.vn/privacy.html" target="_blank" rel="noopener">Chính sách bảo mật</a> của EnglishPath.</p>
+    </form>
+    <form id="forgotForm" class="auth-form" novalidate hidden>
+      <h2 class="auth-title">Quên mật khẩu</h2>
+      <p class="muted small">Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>
+      <label class="field">Email
+        <input id="forgotEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required />
+      </label>
+      <p class="ok-msg" id="forgotOk" role="status" hidden></p>
+      <button class="btn primary block" type="submit" id="forgotBtn">Gửi liên kết</button>
+      <p class="muted small center"><a href="#" data-tab="login">← Quay lại đăng nhập</a></p>
     </form>
     </div>
   </main>
@@ -196,27 +210,40 @@
 
 <div class="modal" id="buyModal" hidden>
   <div class="sheet buy" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
-    <span class="eyebrow">Gói tháng</span>
-    <h2 id="buyTitle">Luyện nói thả ga mỗi ngày</h2>
-    <p class="buy-lead" id="buyLead"></p>
-    <div class="plans">
-      <div class="plan"><b>Miễn phí</b><span class="plan-n" id="planFree">10</span><small>lượt / ngày</small></div>
-      <div class="plan hot"><b>Gói tháng</b><span class="plan-n" id="planPaid">100</span><small>lượt / ngày · 30 ngày</small><span class="price" id="planPrice">200.000đ</span></div>
+    <button type="button" class="sheet-x" id="buyX" aria-label="Đóng">×</button>
+    <!-- Bước 1: chọn gói -->
+    <div id="buyPick">
+      <span class="eyebrow">Gói RolePlay</span>
+      <h2 id="buyTitle">Luyện nói thả ga mỗi ngày</h2>
+      <p class="buy-lead" id="buyLead"></p>
+      <div class="plans3" id="planList"><p class="muted">Đang tải bảng giá…</p></div>
+      <p class="muted xs">Gói RolePlay chỉ dùng cho RolePlay English. Premium của IELTS Path tính riêng. Thanh toán chuyển khoản ngân hàng, gói tự bật sau khi nhận tiền (thường dưới 1 phút).</p>
+      <p class="err" id="buyErr" role="alert"></p>
     </div>
-    <ol class="buy-steps">
-      <li>Nhắn Zalo hoặc gọi <b id="buyPhone">0937456203</b>.</li>
-      <li>Gửi tên đăng nhập của bạn: <b id="buyUser"></b> <button type="button" class="btn small ghost" id="copyUser">Chép</button></li>
-      <li>Chuyển khoản theo hướng dẫn. Gói được bật ngay khi quản trị viên nhận được tiền.</li>
-    </ol>
-    <div class="actions">
-      <button class="btn ghost" id="buyClose">Để sau</button>
-      <a class="btn ghost" id="buyCall" href="tel:0937456203">📞 Gọi</a>
-      <a class="btn primary" id="buyZalo" href="https://zalo.me/0937456203" target="_blank" rel="noopener">💬 Nhắn Zalo</a>
+    <!-- Bước 2: quét mã QR -->
+    <div id="buyPay" hidden>
+      <button type="button" class="btn ghost small" id="buyBack">← Đổi gói</button>
+      <h2 id="payTitle">Thanh toán</h2>
+      <p class="muted small">Mở app ngân hàng và quét mã QR. Số tiền và nội dung đã điền sẵn, vui lòng <b>không sửa nội dung chuyển khoản</b>.</p>
+      <div class="checkout">
+        <img class="qr" id="payQr" alt="Mã QR chuyển khoản" width="240" height="240" />
+        <dl class="kv" id="payKv"></dl>
+      </div>
+      <p class="pay-status" id="payStatus" role="status"><span class="spin" aria-hidden="true"></span>Đang chờ thanh toán… Trang tự cập nhật khi nhận được tiền.</p>
+      <p class="muted xs" id="payHelp"></p>
+    </div>
+    <!-- Bước 3: thành công -->
+    <div id="buyDone" class="center" hidden>
+      <p class="big-emoji" aria-hidden="true">🎉</p>
+      <h2>Thanh toán thành công!</h2>
+      <p class="muted" id="doneText"></p>
+      <div class="actions"><button class="btn primary" id="doneBtn">Luyện nói ngay</button></div>
     </div>
   </div>
 </div>
 
-<script src="assets/scenarios.js?v=202611302330"></script>
-<script src="assets/app.js?v=202611302330"></script>
+<script src="assets/ep.js?v=202612081200"></script>
+<script src="assets/scenarios.js?v=202612081200"></script>
+<script src="assets/app.js?v=202612081200"></script>
 </body>
 </html>

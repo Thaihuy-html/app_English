@@ -1,105 +1,125 @@
-// ===== Trang quản trị tài khoản =====
+// ===== Trang quản trị RolePlay: gói RolePlay của tài khoản EnglishPath (API api.englishpath.vn/admin) =====
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let users = [], shop = null, today = "", editing = null, confirmDelete = null;
+let page = 1, users = [], confirmEnd = null, searchTimer = null;
 
-async function api(action, data) {
-  const opt = data === undefined ? { credentials: "same-origin" }
-    : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
-  const r = await fetch(`api.php?action=${action}`, opt);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.error || `Lỗi ${r.status}`); e.status = r.status; throw e; }
-  return j;
-}
 function toast(msg) {
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
 }
-const dmy = (ymd) => (ymd ? ymd.split("-").reverse().join("/") : "");
+const post = (path, body) => epApi(path, { method: "POST", body });
+// Ngày YYYY-MM-DD (giờ Việt Nam) cho ô chọn ngày
+const ymd = (iso) => (iso ? new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }) : "");
 
-async function load() {
+async function init() {
+  if (!epToken.get()) return deny();
   try {
-    const j = await api("users");
-    users = j.users; shop = j.shop; today = j.today;
-    $("panel").hidden = false; $("denied").hidden = true;
-    $("planInfo").textContent = `Miễn phí: ${shop.free_limit} lượt/ngày. Gói tháng (${Number(shop.price).toLocaleString("vi-VN")}đ / ${shop.days} ngày): ${shop.paid_limit} lượt/ngày. Mỗi câu nói hoặc mỗi lần chấm điểm tính 1 lượt; lượt đặt lại lúc 0 giờ (giờ Việt Nam).`;
-    render();
-  } catch (e) {
-    if (e.status === 401 || e.status === 403) { $("denied").hidden = false; $("panel").hidden = true; }
-    else $("formErr").textContent = e.message;
-  }
+    const { user } = await epApi("/me");
+    if (!user.is_admin) return deny();
+  } catch { return deny(); }
+  $("panel").hidden = false;
+  loadStats(); loadUsers(); loadOrders();
+}
+function deny() { $("denied").hidden = false; $("panel").hidden = true; }
+
+async function loadStats() {
+  try {
+    const { data: s } = await epApi("/admin/stats");
+    const card = (n, label) => `<div class="stat-card"><b>${esc(n)}</b><small>${label}</small></div>`;
+    $("stats").innerHTML = card(s.users, "tài khoản EnglishPath")
+      + card(s.roleplay_users, "đang có gói RolePlay")
+      + card(s.roleplay_turns_today, "lượt nói hôm nay")
+      + card(vnd(s.roleplay_revenue), "doanh thu RolePlay")
+      + card(s.pending_orders, "đơn đang chờ (cả 2 site)");
+  } catch (e) { $("err").textContent = e.message; }
 }
 
-function planCell(u) {
-  if (u.plan === "paid") return `<span class="pill">Tháng · đến ${dmy(u.plan_until)}</span>`;
-  if (u.plan_until) return `<span class="pill off" title="Đã về gói miễn phí">Hết hạn ${dmy(u.plan_until)}</span>`;
+function planCell(rp) {
+  if (rp.plan === "paid") return `<span class="pill">Đến ${vnDate(rp.plan_until)}</span>`;
+  if (rp.plan_until) return `<span class="pill off" title="Đã về gói miễn phí">Hết hạn ${vnDate(rp.plan_until)}</span>`;
   return '<span class="pill free">Miễn phí</span>';
 }
 
-function render() {
-  const paid = users.filter((u) => u.plan === "paid").length;
-  $("stats").innerHTML = `<b>${users.length}</b> tài khoản · <b>${paid}</b> đang dùng gói tháng · <b>${users.filter((u) => u.created === today).length}</b> đăng ký hôm nay`;
-  const q = $("search").value.trim().toLowerCase();
-  const list = q ? users.filter((u) => u.username.includes(q) || (u.phone || "").includes(q) || (u.name || "").toLowerCase().includes(q)) : users;
-  if (!list.length) { $("rows").innerHTML = `<tr><td colspan="6" class="muted">${users.length ? "Không tìm thấy tài khoản phù hợp." : "Chưa có tài khoản nào."}</td></tr>`; return; }
-  $("rows").innerHTML = list.map((u) => `<tr>
-    <td><b>${esc(u.username)}</b>${u.name ? `<br><small class="muted">${esc(u.name)}</small>` : ""}${u.disabled ? ' <span class="pill off">Đã khoá</span>' : ""}</td>
-    <td class="num">${u.phone ? `<a href="https://zalo.me/${esc(u.phone)}" target="_blank" rel="noopener" title="Nhắn Zalo">${esc(u.phone)}</a>` : '<span class="muted">—</span>'}</td>
-    <td>${planCell(u)}</td>
-    <td class="num">${u.used_today}/${u.daily_limit}</td>
-    <td class="num">${esc(dmy(u.created))}</td>
-    <td style="text-align:right">
-      <button class="btn small primary" data-ext="${esc(u.username)}" title="Bật hoặc gia hạn gói tháng thêm ${shop.days} ngày">+${shop.days} ngày</button>
-      <button class="btn small" data-edit="${esc(u.username)}">Sửa</button>
-      <button class="btn small danger" data-del="${esc(u.username)}">${confirmDelete === u.username ? "Bấm lần nữa để xoá" : "Xoá"}</button>
-    </td></tr>`).join("");
-}
-$("search").oninput = render;
-
-$("rows").onclick = async (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  const { edit: ed, del, ext } = b.dataset;
-  if (ext) {
-    b.disabled = true;
-    try { const r = await api("user_extend", { username: ext }); toast(`${ext}: gói tháng đến hết ${dmy(r.plan_until)}`); await load(); }
-    catch (err) { $("formErr").textContent = err.message; b.disabled = false; }
-  }
-  if (ed) {
-    const u = users.find((x) => x.username === ed);
-    editing = ed; confirmDelete = null;
-    $("fUser").value = u.username; $("fUser").readOnly = true;
-    $("fName").value = u.name; $("fPhone").value = u.phone || ""; $("fPass").value = ""; $("fUntil").value = u.plan_until || ""; $("fDisabled").checked = u.disabled;
-    $("formTitle").textContent = `Sửa tài khoản ${u.username}`;
-    $("passLabel").textContent = "Mật khẩu mới (để trống nếu giữ nguyên)";
-    $("saveBtn").textContent = "Lưu thay đổi"; $("cancelEdit").hidden = false;
-    $("fPhone").focus(); render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-  if (del) {
-    if (confirmDelete !== del) { confirmDelete = del; render(); return; }
-    try { await api("user_delete", { username: del }); toast(`Đã xoá ${del}`); confirmDelete = null; if (editing === del) resetForm(); load(); }
-    catch (err) { $("formErr").textContent = err.message; }
-  }
-};
-
-function resetForm() {
-  editing = null;
-  $("userForm").reset(); $("fUser").readOnly = false;
-  $("formTitle").textContent = "Cấp tài khoản mới"; $("passLabel").textContent = "Mật khẩu";
-  $("saveBtn").textContent = "Tạo tài khoản"; $("cancelEdit").hidden = true; $("formErr").textContent = "";
-}
-$("cancelEdit").onclick = resetForm;
-
-$("userForm").onsubmit = async (e) => {
-  e.preventDefault();
-  $("formErr").textContent = "";
-  const data = { username: $("fUser").value.trim(), name: $("fName").value.trim(), phone: $("fPhone").value.trim(),
-    password: $("fPass").value, plan_until: $("fUntil").value, disabled: $("fDisabled").checked };
+async function loadUsers() {
+  const q = $("search").value.trim();
   try {
-    const r = await api("user_save", data);
-    toast(r.created ? `Đã tạo tài khoản ${data.username}` : `Đã lưu ${data.username}`);
-    resetForm(); load();
-  } catch (err) { $("formErr").textContent = err.message; }
+    const r = await epApi(`/admin/users?page=${page}&q=${encodeURIComponent(q)}`);
+    users = r.data;
+    renderUsers();
+    const m = r.meta;
+    $("pager").innerHTML = m.last_page > 1
+      ? `<span class="muted small">Trang ${m.page}/${m.last_page} · ${m.total} tài khoản</span>
+         <button class="btn small ghost" data-page="${m.page - 1}" ${m.page <= 1 ? "disabled" : ""}>←</button>
+         <button class="btn small ghost" data-page="${m.page + 1}" ${m.page >= m.last_page ? "disabled" : ""}>→</button>`
+      : `<span class="muted small">${m.total} tài khoản</span>`;
+  } catch (e) { $("err").textContent = e.message; }
+}
+function renderUsers() {
+  if (!users.length) { $("rows").innerHTML = '<tr><td colspan="5" class="muted">Không tìm thấy tài khoản phù hợp.</td></tr>'; return; }
+  $("rows").innerHTML = users.map((u) => {
+    const rp = u.roleplay;
+    return `<tr>
+      <td><b>${esc(u.name)}</b>${u.is_admin ? ' <span class="pill">Quản trị</span>' : ""}<br><small class="muted">${esc(u.email)}</small>${u.is_premium ? '<br><small class="muted">IELTS Premium</small>' : ""}</td>
+      <td>${planCell(rp)}</td>
+      <td class="num">${rp.used_today}/${rp.daily_limit}</td>
+      <td class="num">${esc(vnDate(u.created_at))}</td>
+      <td><div class="row-actions">
+        <button class="btn small primary" data-ext="${u.id}" title="Bật hoặc gia hạn gói RolePlay thêm 30 ngày (nối tiếp nếu còn hạn)">+30 ngày</button>
+        <input type="date" aria-label="Gói đến hết ngày" value="${ymd(rp.plan_until)}" data-date="${u.id}" />
+        <button class="btn small" data-set="${u.id}" title="Đặt gói đến hết ngày đã chọn">Đặt ngày</button>
+        ${rp.plan === "paid" ? `<button class="btn small danger" data-end="${u.id}">${confirmEnd === u.id ? "Bấm lần nữa" : "Kết thúc"}</button>` : ""}
+      </div></td></tr>`;
+  }).join("");
+}
+$("search").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { page = 1; loadUsers(); }, 300); };
+$("pager").onclick = (e) => { const b = e.target.closest("[data-page]"); if (b && !b.disabled) { page = Number(b.dataset.page); loadUsers(); } };
+
+async function setPlan(id, body, btn) {
+  $("err").textContent = ""; btn.disabled = true;
+  try {
+    const { data } = await post(`/admin/users/${id}/roleplay`, body);
+    const i = users.findIndex((u) => u.id === data.id);
+    if (i >= 0) users[i] = data;
+    confirmEnd = null; renderUsers(); loadStats();
+    toast(data.roleplay.plan === "paid" ? `${data.email}: gói RolePlay đến hết ${vnDate(data.roleplay.plan_until)}` : `${data.email}: đã về gói miễn phí`);
+  } catch (e) { $("err").textContent = e.message; btn.disabled = false; }
+}
+$("rows").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const { ext, set, end } = b.dataset;
+  if (ext) setPlan(ext, { days: 30 }, b);
+  if (set) {
+    const v = document.querySelector(`[data-date="${set}"]`).value;
+    if (!v) { $("err").textContent = "Chọn ngày hết hạn trước khi bấm Đặt ngày."; return; }
+    setPlan(set, { until: v }, b);
+  }
+  if (end) {
+    if (confirmEnd !== Number(end)) { confirmEnd = Number(end); renderUsers(); return; }
+    setPlan(end, { days: 0 }, b);
+  }
 };
 
-load();
+async function loadOrders() {
+  try {
+    const { data } = await epApi("/admin/orders?q=RP");
+    const list = data.filter((o) => o.product === "roleplay");
+    $("orders").innerHTML = list.length ? list.map((o) => `<tr>
+      <td><b>${esc(o.code)}</b></td>
+      <td>${o.user ? `${esc(o.user.name)}<br><small class="muted">${esc(o.user.email)}</small>` : "—"}</td>
+      <td>${esc(o.plan_name)}</td>
+      <td class="num">${vnd(o.amount)}</td>
+      <td>${o.status === "paid" ? `<span class="pill">Đã nhận ${vnDate(o.paid_at)}</span>` : '<span class="pill free">Đang chờ</span>'}</td>
+      <td class="num">${esc(vnDate(o.created_at))}</td>
+      <td>${o.status === "paid" ? "" : `<button class="btn small" data-paid="${esc(o.code)}">Xác nhận đã nhận tiền</button>`}</td>
+    </tr>`).join("") : '<tr><td colspan="7" class="muted">Chưa có đơn nào.</td></tr>';
+  } catch (e) { $("err").textContent = e.message; }
+}
+$("orders").onclick = async (e) => {
+  const b = e.target.closest("[data-paid]"); if (!b) return;
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Chắc chắn? Bấm lần nữa"; return; }
+  b.disabled = true;
+  try { await post(`/admin/orders/${encodeURIComponent(b.dataset.paid)}/mark-paid`, {}); toast(`Đã xác nhận ${b.dataset.paid}`); loadOrders(); loadUsers(); loadStats(); }
+  catch (err) { $("err").textContent = err.message; b.disabled = false; }
+};
+
+init();
