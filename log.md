@@ -300,10 +300,22 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - [ ] Mua thử 1 gói RolePlay thật để xác nhận SePay tự bật gói.
 - [ ] Đặt lại ngày hết hạn cho 4 tài khoản cũ sau khi họ đăng ký bằng email (xem mục 27).
 - [x] Đã thay Gemini key mới trên máy chủ (key hợp lệ, trò chuyện thật được). Key mới cũng đã dán trong chat: lần sau nên dán bằng lệnh `read -s` ở mục "Cách vận hành" và xoá key cũ ở AI Studio.
-- [ ] **Đổi mật khẩu** đã dán trong chat lúc đầu (mật khẩu hosting/deploy), nếu chưa đổi.
+- [ ] **Đổi mật khẩu và khoá** từng dán trong chat: hosting/SSH, App Password Gmail, key Gemini, mật khẩu database, GitHub token.
 - [x] Thử trên iPhone thật (Safari): nói liên tục và nghe giọng AI đều ổn.
 - [ ] Thử trên điện thoại Android (Chrome).
 - [x] Đã bật key Gemini trả phí.
 - [ ] Đặt giới hạn chi tiêu cho key Gemini trong Google Cloud.
 - [ ] (Tuỳ chọn) Chia sẻ artifact claude.ai nếu muốn người có tài khoản Claude dùng bản đó.
 - [ ] Sau khi chép `D:\SSH-backup` sang nơi an toàn (USB, trình quản lý mật khẩu), xoá thư mục này khỏi ổ D.
+- [ ] Đẩy mã lên GitHub (lệnh push của Claude bị chặn): `git -C "D:pp english" push` và `git -C "D:\ielts 6.0" push`.
+- [ ] Thử nút "Đăng nhập bằng Google" trên roleplay.englishpath.vn.
+- [ ] Kiểm tra solar-app vẫn chạy bình thường (lịch cron bị gián đoạn 1–2 phút sáng 08/12, xem mục 28).
+- [ ] Trò chuyện thật với các tình huống mới (du lịch, siêu thị, nha sĩ).
+- [ ] Duyệt mục "Hoàn tiền" trong Điều khoản (`ielts.englishpath.vn/terms.html`), giờ áp dụng cho cả gói RolePlay.
+- [x] Trang chủ englishpath.vn có bảng giá cả hai sản phẩm, mục "Một tài khoản cho cả hai", Hỏi đáp (08/12; mã ở `D:\ielts 6.0\landing\index.html`, commit `ae3b9f1`).
+
+**Ý tưởng làm sau (tuỳ chọn):**
+- [ ] Thống kê chi phí AI (số lượt, token) trong trang Quản trị.
+- [ ] Mã giảm giá / khuyến mãi cho gói.
+- [ ] Thêm tình huống luyện nói mới.
+- [ ] Cập nhật sitemap và thẻ chia sẻ Facebook (og:image, mô tả) cho trang chủ englishpath.vn.
