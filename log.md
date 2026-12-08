@@ -307,7 +307,7 @@ Web luyện giao tiếp tiếng Anh nhập vai cho người Việt.
 - [ ] Đặt giới hạn chi tiêu cho key Gemini trong Google Cloud.
 - [ ] (Tuỳ chọn) Chia sẻ artifact claude.ai nếu muốn người có tài khoản Claude dùng bản đó.
 - [ ] Sau khi chép `D:\SSH-backup` sang nơi an toàn (USB, trình quản lý mật khẩu), xoá thư mục này khỏi ổ D.
-- [ ] Đẩy mã lên GitHub (lệnh push của Claude bị chặn): `git -C "D:pp english" push` và `git -C "D:\ielts 6.0" push`.
+- [ ] Đẩy mã lên GitHub (lệnh push của Claude bị chặn): `git -C "D:\app english" push` và `git -C "D:\ielts 6.0" push`.
 - [ ] Thử nút "Đăng nhập bằng Google" trên roleplay.englishpath.vn.
 - [ ] Kiểm tra solar-app vẫn chạy bình thường (lịch cron bị gián đoạn 1–2 phút sáng 08/12, xem mục 28).
 - [ ] Trò chuyện thật với các tình huống mới (du lịch, siêu thị, nha sĩ).
